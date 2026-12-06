@@ -17,11 +17,13 @@ the easiest way to hand people a correct ROM.
 
 ## Goals
 
-1. **Radio type**: KG107 (VHF, PLL reference `xtl` 1500 kHz) or
-   Sawtron 999 / KG109 (UHF, `xtl` 6000 kHz). Note: UNIPROG3 and
-   `UHF.FRQ` give the **KG109 a 6.0 MHz reference**, but kg2bin's
-   `RADIOS` maps `kg109` to 1500: to be confirmed with the user and
-   fixed in the CLI too. Shown everywhere the result depends
+1. **Radio type**: two choices: **Kyodo KG107 (VHF)** (PLL reference
+   `xtl` 1500 kHz) and **Sawtron 999 (UHF)** (`xtl` 6000 kHz; UNIPROG3
+   calls this type "KG109"). The KG109 is the 6 MHz UHF type: UNIPROG3's
+   default reference for KG109 is 6.0, and the user's own `UHF.FRQ` for
+   their Sawtron 999 uses radio type KG109 at 6.0. kg2bin's `RADIOS`
+   wrongly maps `kg109` to 1500: fix it to 6000 in the Python CLI (and
+   its docs/tests) as part of this work (my call, from that evidence). Shown everywhere the result depends
    on it (status bar, Build tab, filename).
 2. **Channel grid**: one row per channel: bank (0–3), channel (1–99),
    Rx MHz, Tx MHz (blank = receive only), spacing (5 / 10 / 12.5 / 25 /
