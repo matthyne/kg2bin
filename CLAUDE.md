@@ -91,6 +91,18 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
 - `web/src/core/rom.ts` — **port of `kg2bin-v2/rom.py`**: same function names (camelCase), same
   `RomError` messages, integer Hz instead of Fraction kHz (no floats). Change both together. Only
   `kg107` and `saw999` radios (KG109 = saw999 in the UI). Tx blank = receive only.
+- `web/src/core/project.ts` — `Project` (radio, zones 2|4, optional EPROM part, text `Row`s: bank, channel,
+  rx, tx, spacing, txTone, name), `newProject` (kg107, 2 zones, `NEWJOB`, 20 blank rows),
+  `loadProjectJson` (RomError on bad JSON/format/radio/zones/rows), `zonesNeeded`.
+- `web/src/core/analyze.ts` — `analyze(project)`: per-row error (first problem wins, 1-based row numbers),
+  `autoStepHz` for blank spacing (`bestStep`), builds `image` only with zero errors and >=1 channel
+  (else `buildError`). Rules mirror `read_csv` in rom.py plus: bank 2-3 need `zones === 4`, Tx tone not on
+  saw999 / receive-only rows. `cbn` is null until the CBN export exists.
+- `web/src/core/ctcss.ts` — the 38 CT107.CTC tones (`TONES_DHZ`, tenths of Hz), `parseTone` (rejects
+  non-listed tones), `fmtTone`.
+- `web/src/core/csv.ts` — `parseKgCsv` (header-matched, any column order, optional `tx_tone`) and
+  `formatKgCsv` (byte-identical to `kg2bin read --csv`; `tx_tone` column only if a tone is set).
+- `web/src/core/eprom.ts` — copy of WebFPP's EPROM part table (2764/27128/27256/27512, image mirrored).
 - `web/test/rom.test.ts` — golden ROMs, round trip over `roms/` and `master-roms/`, and a cross-check
   against `python3 -m kg2bin read` (cwd = repo root, via the `kg2bin` symlink).
 - `web/scripts/gen-examples.mjs` — stub writing `src/core/examples.gen.ts` (gitignored); runs as

@@ -16,3 +16,7 @@ npm run build    # type-check + production build into dist/
 `src/core/rom.ts` is a TypeScript port of `kg2bin-v2/rom.py` using integer Hz instead of Fraction
 kHz. The tests check it byte for byte against the committed ROMs in `roms/` and `master-roms/`, and
 against `python3 -m kg2bin read` (skipped if `python3` is missing).
+
+Other core modules: `project.ts` (project model, JSON load), `analyze.ts` (row checks and ROM build),
+`csv.ts` (kg2bin CSV import/export, optional `tx_tone` column), `ctcss.ts` (KG107 tone table) and
+`eprom.ts` (2764/27128/27256/27512 images).
