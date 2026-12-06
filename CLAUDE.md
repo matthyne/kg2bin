@@ -81,3 +81,17 @@ writes nothing if any row has an ERROR.
 CSV columns are matched by header name (`bank,channel,rx_freq,tx_freq,
 desc,spacing`; `desc` not stored in ROM). VHF CSVs have tx before rx.
 `data/vhf2m.csv` is currently a copy of `vhfmarine.csv`.
+
+## WebCPSkg (`web/`)
+
+Browser CPS (Preact + Vite + vitest, laid out like WebFPP in `~/FPP/web`). `npm test` / `npm run build`
+from `web/`. `package.json` version starts 0.1.0 and is bumped with every commit that changes `web/`.
+Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:` prefix.
+
+- `web/src/core/rom.ts` — **port of `kg2bin-v2/rom.py`**: same function names (camelCase), same
+  `RomError` messages, integer Hz instead of Fraction kHz (no floats). Change both together. Only
+  `kg107` and `saw999` radios (KG109 = saw999 in the UI). Tx blank = receive only.
+- `web/test/rom.test.ts` — golden ROMs, round trip over `roms/` and `master-roms/`, and a cross-check
+  against `python3 -m kg2bin read` (cwd = repo root, via the `kg2bin` symlink).
+- `web/scripts/gen-examples.mjs` — stub writing `src/core/examples.gen.ts` (gitignored); runs as
+  pre-dev/build/test.

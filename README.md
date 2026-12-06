@@ -222,3 +222,7 @@ The original 2019 code is in git history (commit `923339c`).
 ## License
 
 GPL-3.0 — see [LICENSE](LICENSE).
+
+## WebCPSkg
+
+`web/` holds WebCPSkg, a browser-based CPS for these radios (work in progress). See `web/README.md`.

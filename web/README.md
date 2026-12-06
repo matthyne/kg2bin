@@ -1,0 +1,18 @@
+# WebCPSkg
+
+Browser CPS for Kyodo KG107 / Sawtron 999 channel EPROMs, built like WebFPP. No backend, no network
+calls; everything runs in the page.
+
+```bash
+cd web
+npm install
+npm run dev      # open http://localhost:5173/kg2bin/
+npm test         # vitest
+npm run build    # type-check + production build into dist/
+```
+
+`WEBCPSKG_BASE` overrides the Vite base path (default `/kg2bin/`).
+
+`src/core/rom.ts` is a TypeScript port of `kg2bin-v2/rom.py` using integer Hz instead of Fraction
+kHz. The tests check it byte for byte against the committed ROMs in `roms/` and `master-roms/`, and
+against `python3 -m kg2bin read` (skipped if `python3` is missing).
