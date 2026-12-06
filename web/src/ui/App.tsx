@@ -1,0 +1,173 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { analyze } from '../core/analyze';
+import { formatKgCsv } from '../core/csv';
+import { eprom } from '../core/eprom';
+import { Project, isBlank, loadProjectJson, newProject } from '../core/project';
+import { VERSION_LABEL } from '../version';
+import { History } from './history';
+import { RADIO_LABELS, RadioPanel } from './RadioPanel';
+import { download, loadSaved, pickFiles, safeName, save } from './files';
+import { Icon } from './icons';
+import { THEMES, Theme, applyTheme, loadTheme } from './theme';
+
+export type Tab = 'radio' | 'channels' | 'build' | 'read' | 'help';
+const TABS: [Tab, string][] = [
+  ['radio', 'Radio'], ['channels', 'Channels'], ['build', 'Build'], ['read', 'Read'], ['help', 'Help'],
+];
+
+export type Update = (fn: (p: Project) => Project) => void;
+
+const initial = loadSaved();
+
+export function App() {
+  const hist = useRef<History<Project>>(null as unknown as History<Project>);
+  if (!hist.current) hist.current = new History(initial.project ?? newProject());
+  const [project, setProject] = useState<Project>(hist.current.current);
+  const [tab, setTab] = useState<Tab>('radio');
+  const [toast, setToast] = useState<{ msg: string; err?: boolean } | null>(
+    initial.error ? { msg: initial.error, err: true } : null);
+  const [drag, setDrag] = useState(false);
+  const [theme, setTheme] = useState<Theme>(loadTheme);
+  const lastPush = useRef(0);
+
+  const update: Update = (fn) => {
+    const h = hist.current;
+    const n = fn(h.current);
+    const now = Date.now();
+    if (now - lastPush.current <= 800 && h.canUndo()) h.undo();   // coalesce typing into one undo step
+    h.push(n);
+    lastPush.current = now;
+    setProject(n);
+  };
+  const replace = (p: Project) => {
+    lastPush.current = 0;
+    update(() => p);
+  };
+  const doUndo = () => {
+    const v = hist.current.undo();
+    if (!v) return;
+    lastPush.current = 0;
+    setProject(v);
+  };
+  const doRedo = () => {
+    const v = hist.current.redo();
+    if (!v) return;
+    lastPush.current = 0;
+    setProject(v);
+  };
+
+  useEffect(() => save(project), [project]);
+  useEffect(() => applyTheme(theme), [theme]);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), toast.err ? 7000 : 3500);
+    return () => clearTimeout(t);
+  }, [toast]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const inField = (e.target as HTMLElement)?.closest?.('input, textarea, select');
+      if (!(e.ctrlKey || e.metaKey) || inField) return;
+      if (e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); }
+      if ((e.key.toLowerCase() === 'z' && e.shiftKey) || e.key.toLowerCase() === 'y') { e.preventDefault(); doRedo(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const a = useMemo(() => analyze(project), [project]);
+  const notify = (msg: string, err = false) => setToast({ msg, err });
+  const fail = (e: unknown) => notify(e instanceof Error ? e.message : String(e), true);
+  const hasWork = project.rows.some((r) => !isBlank(r));
+
+  async function openFiles(files: File[]) {
+    try {
+      const json = files.find((f) => /\.json$/i.test(f.name));
+      if (!json) {
+        if (files.length) notify('Unrecognised file type: use a .json project', true);
+        return;
+      }
+      if (hasWork && !window.confirm('Replace the current project? (Undo is available.)')) return;
+      replace(loadProjectJson(await json.text()));
+      notify(`Opened ${json.name}`);
+    } catch (e) {
+      fail(e);
+    }
+  }
+  const saveJson = () =>
+    download(`${safeName(project.name)}.webcpskg.json`, JSON.stringify(project, null, 1), 'application/json');
+  const exportCsv = () => {
+    download(`${safeName(project.name)}.csv`, formatKgCsv(a.channels), 'text/csv');
+    notify(`Saved ${safeName(project.name)}.csv`);
+  };
+  const newProj = () => {
+    if (!hasWork || window.confirm('Start a new project? (Undo is available.)')) {
+      replace(newProject());
+      setTab('radio');
+    }
+  };
+
+  const nch = a.channels.length;
+  const ready = a.image !== null;
+
+  return (
+    <div
+      class={`app${drag ? ' dragging' : ''}`}
+      onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+      onDragLeave={(e) => { if (!(e.relatedTarget as Node | null)) setDrag(false); }}
+      onDrop={(e) => { e.preventDefault(); setDrag(false); openFiles([...(e.dataTransfer?.files ?? [])]); }}
+    >
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-text">WebCPSkg <small>Kyodo KG107 / Sawtron 999 EPROM builder</small></span>
+        </div>
+        <div class="file-actions">
+          <button class="icon tip" onClick={newProj} data-tip="New project" aria-label="New project">
+            <Icon name="new" /></button>
+          <button class="icon tip" onClick={async () => openFiles(await pickFiles('.json', false))}
+            data-tip="Open a project (.json). You can also drop a file on the page." aria-label="Open"><Icon name="open" /></button>
+          <button class="icon tip" onClick={saveJson} data-tip="Save the whole project as a .json file" aria-label="Save project">
+            <Icon name="save" /></button>
+          <button class="icon tip" onClick={exportCsv} data-tip="Export the valid channels as a kg2bin CSV" aria-label="Export CSV">
+            <Icon name="export" /></button>
+          <span class="sep" />
+          <button class="icon tip" onClick={doUndo} disabled={!hist.current.canUndo()} data-tip="Undo (Ctrl+Z)" aria-label="Undo"><Icon name="undo" /></button>
+          <button class="icon tip" onClick={doRedo} disabled={!hist.current.canRedo()} data-tip="Redo (Ctrl+Y or Ctrl+Shift+Z)" aria-label="Redo"><Icon name="redo" /></button>
+          <span class="sep" />
+          <select class="theme" value={theme} aria-label="Colour theme" title="Colour theme"
+            onChange={(e) => setTheme((e.target as HTMLSelectElement).value as Theme)}>
+            {THEMES.map(([id, label]) => <option value={id}>Theme: {label}</option>)}
+          </select>
+        </div>
+      </header>
+
+      <nav class="tabs" role="tablist">
+        {TABS.map(([id, label]) => (
+          <button role="tab" aria-selected={tab === id} class={`${tab === id ? 'active' : ''}${id === 'build' ? ' tab-build' : ''}`} onClick={() => setTab(id)}>
+            {label}
+            {id === 'channels' && <span class="pill">{nch}</span>}
+            {id === 'build' && <span class={`bstate ${ready ? 'is-ok' : 'is-bad'}`} title={ready ? 'Ready: the EPROM image builds' : a.buildError}>
+              <Icon name={ready ? 'ok' : 'notOk'} size={12} />{ready ? 'READY' : 'NOT READY'}</span>}
+          </button>
+        ))}
+      </nav>
+
+      <main class="main">
+        {tab === 'radio' && <RadioPanel p={project} a={a} update={update} />}
+        {tab !== 'radio' && <div class="panel"><section class="card"><h2>{TABS.find(([id]) => id === tab)![1]}</h2><p class="hint">Coming soon.</p></section></div>}
+      </main>
+
+      <footer class="statusbar">
+        <span class="sbi" title="Radio"><Icon name="radio" size={14} />{RADIO_LABELS[project.radio]}</span>
+        <span class="sbi" title="Channels programmed"><Icon name="antenna" size={14} />{nch} ch</span>
+        <span class="sbi" title="Zones (banks)">
+          {project.zones === 4 ? '4 zones (modified)' : '2 zones'}</span>
+        <span class="sbi" title={`EPROM: ${eprom(project.eprom).size / 1024} KB`}><Icon name="chip" size={14} />{eprom(project.eprom).part}</span>
+        <span class={`grow ${ready ? 'ok' : 'bad'}`}>{ready ? '✓ ready to build' : `⚠ ${a.buildError}`}</span>
+        <span class="ver" title="WebCPSkg version (quote this when reporting a problem)">WebCPSkg {VERSION_LABEL}</span>
+      </footer>
+
+      {toast && <div class={`toast ${toast.err ? 'err' : ''}`} role="status" onClick={() => setToast(null)}>{toast.msg}</div>}
+      {drag && <div class="dropzone">Drop a .json project</div>}
+    </div>
+  );
+}

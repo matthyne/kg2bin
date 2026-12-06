@@ -22,3 +22,10 @@ Other core modules: `project.ts` (project model, JSON load), `analyze.ts` (row c
 byte for byte against UNIPROG3's output in `tests/fixtures/uniprog3/`; see `docs/CTCSS-FORMAT.md`) and
 `eprom.ts` (2764/27128/27256/27512 images), `import.ts` (CHIRP / RepeaterBook / RadioReference / generic CSV
 import, exact Hz, 99 channels per bank overflowing into the next) and `fpp.ts` (WebFPP projects and FM900 `.CHL` files).
+
+## App shell
+
+`src/ui/App.tsx`: top bar (New / Open / Save / Export CSV / Undo / Redo / theme), tabs, status bar. Only the Radio tab
+is built so far (job name, radio, 4-zone option, example list); Channels, Build, Read and Help are placeholders. The
+project autosaves to `localStorage` (`webcpskg:project`; the theme is `webcpskg:theme`). A saved project that can't be read
+is replaced by a new one with a message.

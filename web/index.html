@@ -6,6 +6,9 @@
     <meta name="description" content="Build Kyodo KG107 / Sawtron 999 channel EPROM images in the browser." />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='6' width='24' height='20' rx='2' fill='%23d97706'/%3E%3C/svg%3E" />
     <title>WebCPSkg</title>
+    <script>
+      try { var t = localStorage.getItem('webcpskg:theme'); if (['light', 'dark', 'fppblue', 'amber', 'green', 'slate', 'contrast'].indexOf(t) >= 0) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>
