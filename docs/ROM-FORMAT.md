@@ -33,7 +33,8 @@ it's a property of the radio, so you must know it to encode or decode:
 
 | Radio | `xtl` (kHz) | Typical use in this repo |
 |-------|-------------|--------------------------|
-| Kyodo KG107/109 (VHF) | 1500 | `data/vhfmarine.csv` → `roms/vhf-marine.bin` |
+| Kyodo KG107 (VHF) | 1500 | `data/vhfmarine.csv` → `roms/vhf-marine.bin` |
+| Kyodo KG109 (UHF) | 6000 | (as UNIPROG3) |
 | Sawtron 999 (UHF) | 6000 | `data/uhfcb-80ch.csv` → `roms/uhfcb-80ch.bin` |
 
 Valid channel steps (as enforced by `writerom.js`): **5, 10, 12.5, 25, 30 kHz**.

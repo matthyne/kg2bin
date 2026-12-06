@@ -25,8 +25,8 @@ def radio_xtl(args, required):
     if args.radio:
         return RADIOS[args.radio]
     if required:
-        raise RomError("say which radio the ROM is for: --radio kg107 or "
-                       "--radio saw999 (or --xtl <kHz>)")
+        raise RomError("say which radio the ROM is for: --radio kg107, "
+                       "--radio kg109 or --radio saw999 (or --xtl <kHz>)")
     return None
 
 
