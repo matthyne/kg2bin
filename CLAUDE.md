@@ -98,9 +98,12 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
 - `web/src/core/analyze.ts` — `analyze(project)`: per-row error (first problem wins, 1-based row numbers),
   `autoStepHz` for blank spacing (`bestStep`), builds `image` only with zero errors and >=1 channel
   (else `buildError`). Rules mirror `read_csv` in rom.py plus: bank 2-3 need `zones === 4`, Tx tone not on
-  saw999 / receive-only rows. `cbn` is null until the CBN export exists.
+  saw999 / receive-only rows, and tone outside bank 0 -> `tones in zone 2 aren't supported yet` (`TONE_ZONE2`).
+  `cbn` = `buildCbn(channels)` when the image built, radio has CTCSS (kg107) and any channel has a tone; else null.
 - `web/src/core/ctcss.ts` — the 38 CT107.CTC tones (`TONES_DHZ`, tenths of Hz), `parseTone` (rejects
-  non-listed tones), `fmtTone`.
+  non-listed tones), `fmtTone`; `CBN_SIZE` (611), `CT107_CODE` (tone -> code byte), `buildCbn` (RomError on a
+  tone outside bank 0).
+- `web/test/ctcss.test.ts` — `buildCbn` == UNIPROG3's `.CBN` for every job in `tests/fixtures/uniprog3/`.
 - `web/src/core/csv.ts` — `parseKgCsv` (header-matched, any column order, optional `tx_tone`) and
   `formatKgCsv` (byte-identical to `kg2bin read --csv`; `tx_tone` column only if a tone is set).
 - `web/src/core/readimg.ts` — `readImage(data, radio?)`: 2 KB (bank 0, padded with 0xFF) / 8 KB / 16-64 KB
@@ -127,3 +130,16 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
 - `web/scripts/gen-examples.mjs` — embeds the raw CSV text of `data/{uhfcb-80ch,vhfmarine,vhf2m-vk2}.csv`
   into `src/core/examples.gen.ts` (gitignored; `EXAMPLES: {id,label,radio,csv}[]`); runs as pre-dev/build/test.
   `vhf2m.csv` is not an example.
+
+## CTCSS (`.CBN`)
+
+Spec: **`docs/CTCSS-FORMAT.md`** (read before touching `buildCbn`). Short version: 611 bytes, 0xFF = none;
+channel c (1-99, bank 0 only) -> byte 2(c-1) = RX code, 2(c-1)+1 = TX code; bytes 198-610 always 0xFF
+(UNIPROG3's writer loops to 512). Codes from CT107.CTC (low byte). UNIPROG3 has one zone, channels 1-99;
+it drops channel numbers > 99 silently. WebCPSkg writes TX codes only.
+- `tests/fixtures/uniprog3/` — `.FRQ` jobs + `.CBN`/`.BIN` made by UNIPROG3 V3.00 in DOSBox
+  (2METER from the Drive; TONES1, TXRX, HICH, ZONE2 made for this). UNIPROG3 `.BIN`s are 8216 bytes
+  (24 trailing 0xFF) and hold the job header text at 0xC78-0xDF7 (bank 1 slots 72-96: `read` flags them corrupt).
+  Never commit UNIPROG3.EXE/.HLP (kept git-ignored under `.superpowers/uniprog3/`).
+- Re-running UNIPROG3: DOSBox 0.74 + Xvfb :99, keys via XTest (python ctypes on libXtst), Ctrl-F5
+  screenshots; menu keys `l` Enter (load first .FRQ) then `c` (create binary). One .FRQ per run.

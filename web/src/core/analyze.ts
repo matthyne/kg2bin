@@ -1,5 +1,5 @@
 // Check every grid row and, when all is well, build the ROM image.
-import { parseTone } from './ctcss';
+import { TONE_ZONE2, buildCbn, parseTone } from './ctcss';
 import { isBlank, type Project } from './project';
 import {
   MAX_CHANNEL, BANKS, RADIOS, RomError, bestStep, buildRom, encodeChannel, parseMHz, parseStep,
@@ -75,6 +75,7 @@ export function analyze(p: Project): Analysis {
         if (!radio.ctcss) throw new RomError('the Sawtron 999 has no CTCSS');
         if (tx === null) throw new RomError('Tx tone on a receive-only channel');
         tone = parseTone(toneText);
+        if (bank !== 0) throw new RomError(TONE_ZONE2);
       }
       ch.txToneDHz = tone;
       res.channel = ch;
@@ -92,5 +93,6 @@ export function analyze(p: Project): Analysis {
   if (errorCount > 0) buildError = `${errorCount} rows have errors`;
   else if (channels.length === 0) buildError = 'no channels';
   else image = buildRom(channels, radio.xtlHz);
-  return { rows, channels, errorCount, image, cbn: null, buildError };
+  const cbn = image && radio.ctcss && channels.some((c) => c.txToneDHz !== null) ? buildCbn(channels) : null;
+  return { rows, channels, errorCount, image, cbn, buildError };
 }
