@@ -19,4 +19,5 @@ against `python3 -m kg2bin read` (skipped if `python3` is missing).
 
 Other core modules: `project.ts` (project model, JSON load), `analyze.ts` (row checks and ROM build),
 `csv.ts` (kg2bin CSV import/export, optional `tx_tone` column), `ctcss.ts` (KG107 tone table) and
-`eprom.ts` (2764/27128/27256/27512 images).
+`eprom.ts` (2764/27128/27256/27512 images), `import.ts` (CHIRP / RepeaterBook / RadioReference / generic CSV
+import, exact Hz, 99 channels per bank overflowing into the next) and `fpp.ts` (WebFPP projects and FM900 `.CHL` files).
