@@ -119,6 +119,7 @@ skips otherwise.
 | `data/uhfcb-80ch.csv` | Australian UHF CB: bank 0 = 80-channel 12.5 kHz plan, bank 1 = old 40-channel 25 kHz plan (Sawtron, xtl 6000) |
 | `data/vhfmarine.csv` | VHF marine channels, 5 kHz step (KG107, xtl 1500) |
 | `data/vhf2m.csv` | Currently identical to `vhfmarine.csv` |
+| `data/vhf2m-vk2.csv` | 2 m channelised + repeaters (VK2), 50 channels, 25 kHz (KG107, xtl 1500); also a WebCPSkg example |
 | `roms/uhfcb-80ch.bin` | Built from `data/uhfcb-80ch.csv` with xtl 6000 |
 | `roms/vhf-marine.bin` | Built from `data/vhfmarine.csv` with xtl 1500 |
 | `roms/rom.bin` | Default output path — currently the same as `vhf-marine.bin` |

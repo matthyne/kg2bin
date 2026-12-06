@@ -206,6 +206,18 @@ class Cli(unittest.TestCase):
             self.assertEqual(run(*args, "--force")[0], 0)
             self.assertEqual(len(bin_path.read_bytes()), 8192)
 
+    def test_vhf2m_vk2_builds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bin_path = Path(tmp) / "vk2.bin"
+            code, out, err = run("write", str(ROOT / "data/vhf2m-vk2.csv"),
+                                 "--radio", "kg107", "-o", str(bin_path))
+            self.assertEqual(code, 0, out + err)
+            code, out, _ = run("read", str(bin_path))
+            self.assertEqual(code, 0)
+            self.assertIn("148.0000", out)
+            code, out, _ = run("read", str(bin_path), "--csv", "-")
+            self.assertEqual(len(out.strip().splitlines()) - 1, 50)
+
 
 if __name__ == "__main__":
     unittest.main()

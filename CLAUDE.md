@@ -80,7 +80,8 @@ writes nothing if any row has an ERROR.
 
 CSV columns are matched by header name (`bank,channel,rx_freq,tx_freq,
 desc,spacing`; `desc` not stored in ROM). VHF CSVs have tx before rx.
-`data/vhf2m.csv` is currently a copy of `vhfmarine.csv`.
+`data/vhf2m.csv` is currently a copy of `vhfmarine.csv`. `data/vhf2m-vk2.csv` = 50-channel VK2 2 m
+list (bank 0, ch 1-49 + 99, 25 kHz, simplex rows tx = rx; from WebFPP's `2m-sydney.json`), KG107; a WebCPSkg example.
 
 ## WebCPSkg (`web/`)
 
@@ -109,5 +110,6 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
 - `web/src/core/eprom.ts` — copy of WebFPP's EPROM part table (2764/27128/27256/27512, image mirrored).
 - `web/test/rom.test.ts` — golden ROMs, round trip over `roms/` and `master-roms/`, and a cross-check
   against `python3 -m kg2bin read` (cwd = repo root, via the `kg2bin` symlink).
-- `web/scripts/gen-examples.mjs` — stub writing `src/core/examples.gen.ts` (gitignored); runs as
-  pre-dev/build/test.
+- `web/scripts/gen-examples.mjs` — embeds the raw CSV text of `data/{uhfcb-80ch,vhfmarine,vhf2m-vk2}.csv`
+  into `src/core/examples.gen.ts` (gitignored; `EXAMPLES: {id,label,radio,csv}[]`); runs as pre-dev/build/test.
+  `vhf2m.csv` is not an example.
