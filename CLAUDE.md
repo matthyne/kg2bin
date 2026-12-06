@@ -102,6 +102,10 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   non-listed tones), `fmtTone`.
 - `web/src/core/csv.ts` — `parseKgCsv` (header-matched, any column order, optional `tx_tone`) and
   `formatKgCsv` (byte-identical to `kg2bin read --csv`; `tx_tone` column only if a tone is set).
+- `web/src/core/readimg.ts` — `readImage(data, radio?)`: 2 KB (bank 0, padded with 0xFF) / 8 KB / 16-64 KB
+  (`splitBanks`; `mirrored` if all 8 KB copies equal, else first copy + problem). Radio from `detectXtl`
+  unless given; undetectable -> radio null, no slots, problem "can't tell the radio type: choose it".
+  `rows` = good slots only (txTone/name ''); corrupt slots stay in `slots` with `problem`. Bad size -> `RomError`.
 - `web/src/core/eprom.ts` — copy of WebFPP's EPROM part table (2764/27128/27256/27512, image mirrored).
 - `web/test/rom.test.ts` — golden ROMs, round trip over `roms/` and `master-roms/`, and a cross-check
   against `python3 -m kg2bin read` (cwd = repo root, via the `kg2bin` symlink).
