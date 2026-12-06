@@ -17,8 +17,11 @@ the easiest way to hand people a correct ROM.
 
 ## Goals
 
-1. **Radio type**: KG107/KG109 (VHF, PLL reference `xtl` 1500 kHz) or
-   Sawtron 999 (UHF, `xtl` 6000 kHz). Shown everywhere the result depends
+1. **Radio type**: KG107 (VHF, PLL reference `xtl` 1500 kHz) or
+   Sawtron 999 / KG109 (UHF, `xtl` 6000 kHz). Note: UNIPROG3 and
+   `UHF.FRQ` give the **KG109 a 6.0 MHz reference**, but kg2bin's
+   `RADIOS` maps `kg109` to 1500: to be confirmed with the user and
+   fixed in the CLI too. Shown everywhere the result depends
    on it (status bar, Build tab, filename).
 2. **Channel grid**: one row per channel: bank (0–3), channel (1–99),
    Rx MHz, Tx MHz (blank = receive only), spacing (5 / 10 / 12.5 / 25 /
@@ -40,16 +43,27 @@ the easiest way to hand people a correct ROM.
    repeated to fill larger parts. A one-line hint shows the `minipro`
    part name, as WebFPP does; how to program the chip is left to the
    user (no further programmer guidance).
-4a. **Banks**: a stock radio uses bank 0 only. A Radio-tab option
-   **"Use 4 banks (non-standard: needs a radio modification)"**, off by
-   default, with a short note: the modification drives the EPROM's upper
-   address lines from other radio options; without it the radio only
-   ever reads bank 0. Off = the bank selector and bank column are hidden
-   and every channel is bank 0; rows in banks 1–3 (e.g. from an import
-   or an old CSV) are errors until the option is turned on. Loading a
-   CSV/BIN that uses banks 1–3 turns the option on and says so. Either
-   way the image is the same 8 KB layout as the Python tool (banks 1–3
-   left 0xFF when unused), so it stays byte-identical to the CLI.
+4a. **Zones (banks)**: a stock radio has **2 zones** (banks 0 and 1; the
+   service manual: "2 zones selectable, maximum 99 programmed
+   channels/zone"). A Radio-tab option **"4 zones (non-standard: needs a
+   radio modification)"**, off by default, with a short note that the
+   modification drives an extra EPROM address line from other radio
+   options. Off = banks 2–3 are hidden from the zone selector and rows
+   in them are errors; loading a CSV/BIN that uses banks 2–3 turns the
+   option on and says so. The image is always the same 8 KB layout as
+   the Python tool (unused banks 0xFF), so it stays byte-identical to the
+   CLI.
+4b. **CTCSS transmit tone (KG107 only)**: a **Tx tone** column (blank =
+   none; the 38 standard tones 67.0–250.3 Hz from UNIPROG3's
+   `CT107.CTC`). No receive tone (the user only needs Tx). Tones are not
+   in the channel EPROM: they go in a second image, the **`.CBN`** that
+   Kyodo's DOS programmer UNIPROG3 makes for the CTCSS option board.
+   Build tab gets a second **Download .CBN** button when any channel has
+   a tone. Hidden for the Sawtron 999 (UNIPROG3 makes no `.CBN` for it).
+   Marked experimental until verified (see "CTCSS format" below). Tones
+   are kept in the project `.json` and in the CSV as an optional
+   `tx_tone` column (the Python CLI ignores unknown columns — check, and
+   if it doesn't, make it).
 5. **Read tab**: open a `.BIN` (2/8/16/32/64 KB), auto-detect the radio
    (Python `detect_xtl` logic; the user can override). The 2 KB
    `VHF_Master.bin` is read as bank 0 only, list channels per
@@ -88,12 +102,32 @@ the easiest way to hand people a correct ROM.
 10. **Deployed** to GitHub Pages at `/kg2bin/` by a workflow that runs the
     web tests first.
 
+## CTCSS format (what is known)
+
+From UNIPROG3.EXE (1993), its help file, the `.CTC` tables and the
+`2METER` job (`.FRQ` + `.CBN`) in the user's Google Drive (folder
+"Sawtron 999" → `Kyodo-Programming-Software`):
+
+- `.CBN` = 611 bytes, 0xFF when blank. Per channel 2 bytes at
+  `2·(ch−1)`: RX (decode) tone code, then TX (encode) tone code; 0xFF =
+  no tone. Confirmed by `2METER`: ch 50–79 TX 123.0 Hz → `FF 14`, and
+  `CT107.CTC` gives 123.0 → `0014`.
+- Tone code = from `CT107.CTC` (KG107), `CT105.CTC` (KG105),
+  `CTCSS.CTC` (others; UNIPROG3 makes `.CBN` for KG105/KG107 only).
+- **Unknown**: the rest of the 611 bytes, where zone 2 tones go, and
+  which chip / size the CTCSS board takes. The first implementation step
+  for CTCSS is to settle these by running UNIPROG3 in DOSBox (installed)
+  on test jobs covering every tone and both zones, save the outputs as
+  test fixtures, and write `docs/CTCSS-FORMAT.md`. The `.CBN` builder
+  must then match UNIPROG3 byte for byte.
+
 ## Non-goals
 
 - Programming the EPROM from the browser (WebUSB to a T48/TL866). Could
   come later; nothing in this design blocks it.
 - Talking to the radio. These radios have no programming port.
-- Channel names, CTCSS, power, scan in the ROM: the format has none.
+- Channel names, power, scan in the ROM: the format has none.
+- CTCSS receive (decode) tones: not needed (user).
 - PDF cheat sheet (WebFPP has one). Can be ported later.
 - Band/VCO-range warnings (as WebFPP: radios get re-tuned to other bands).
 
@@ -133,7 +167,9 @@ the easiest way to hand people a correct ROM.
 - Burning = download `.BIN`; programming the chip is up to the user. No
   WebUSB.
 - EPROM choices = WebFPP's (2764/27128/27256/27512), for every radio.
-- Banks 1–3 = opt-in, labelled non-standard (needs a radio modification).
+- Zones: 2 standard; 4 = opt-in, labelled non-standard (needs a radio
+  modification).
+- CTCSS: Tx tone only, KG107 only, as a separate `.CBN` image.
 - Examples from `data/` plus the WebFPP 2 m VK2 list.
 - Imports include WebFPP files, CSV and the other CSV sources above.
 
@@ -160,8 +196,8 @@ CLAUDE.md files which files were copied.
 
 - Spacing helper prefers the largest step that fits (my call: fewer
   surprises than the smallest).
-- Single-bank images keep banks 1–3 as 0xFF, as the Python tool writes
-  them, rather than mirroring bank 0 (my call: proven in real radios and
+- Unused banks stay 0xFF, as the Python tool writes them, rather than
+  mirroring bank 0 (my call: proven in real radios and
   byte-identical to the CLI).
 - GitHub Pages: the deploy step assumes `matthyne/kg2bin` has Pages set
   to "GitHub Actions"; if not, that's a repo setting for the user.
