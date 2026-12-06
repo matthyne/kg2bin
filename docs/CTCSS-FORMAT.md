@@ -116,6 +116,33 @@ verified by a run; WebCPSkg does not support the KG105.
 to 26 characters, the rest to 32), then 5 lines per channel, each padded to
 9 characters: channel number, TX MHz, RX MHz, CTCSS TX Hz, CTCSS RX Hz.
 
+## Regenerating the fixtures
+
+The scripts are in `tests/fixtures/uniprog3/regen/`: `mkfrq.py` (writes the
+TONES1 / TXRX / HICH / ZONE2 `.FRQ` jobs), `run.sh` (runs UNIPROG3 on one job),
+`keys.py` (types keys into an X display with XTest) and `dosbox.conf.in`.
+
+- **UNIPROG3**: Google Drive folder "Sawtron 999" → `Kyodo-Programming-Software`
+  (`UNIPROG3.EXE`, `UNIPROG3.CFG`, `CTCSS.CTC`, `CT105.CTC`, `CT107.CTC`;
+  `UNIPROG3.HLP` optional). Keep them outside the repo or in the git-ignored
+  `.superpowers/`; **never commit the EXE or HLP**.
+- **Needs**: DOSBox 0.74, Xvfb, python3, `libX11.so.6` + `libXtst.so.6` (no
+  xdotool). `run.sh` starts its own Xvfb on `:99` (`REGEN_DISPLAY` to change)
+  and DOSBox, and kills both when it ends.
+
+```bash
+# from the repo root; UNIPROG3_DIR = folder holding UNIPROG3.EXE etc.
+python3 tests/fixtures/uniprog3/regen/mkfrq.py /tmp/jobs        # optional: rebuild the .FRQ jobs
+tests/fixtures/uniprog3/regen/run.sh "$UNIPROG3_DIR" tests/fixtures/uniprog3/HICH.FRQ /tmp/up3out
+cmp /tmp/up3out/HICH.CBN tests/fixtures/uniprog3/HICH.CBN
+```
+
+`run.sh` copies UNIPROG3 and the job into a temp directory (the job is the
+only `.FRQ`, so it is first in LOAD's list), then types `L`, Enter (load),
+`C` (CREATE BINARY), with Ctrl-F5 screenshots copied to the output directory
+as PNGs to check the screens. Each job is a fresh DOSBox run, so UNIPROG3
+never asks to overwrite.
+
 ## Open questions
 
 - Which chip on the board the `.CBN` is for, its size, and where in it the

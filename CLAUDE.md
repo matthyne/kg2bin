@@ -141,5 +141,6 @@ it drops channel numbers > 99 silently. WebCPSkg writes TX codes only.
   (2METER from the Drive; TONES1, TXRX, HICH, ZONE2 made for this). UNIPROG3 `.BIN`s are 8216 bytes
   (24 trailing 0xFF) and hold the job header text at 0xC78-0xDF7 (bank 1 slots 72-96: `read` flags them corrupt).
   Never commit UNIPROG3.EXE/.HLP (kept git-ignored under `.superpowers/uniprog3/`).
-- Re-running UNIPROG3: DOSBox 0.74 + Xvfb :99, keys via XTest (python ctypes on libXtst), Ctrl-F5
-  screenshots; menu keys `l` Enter (load first .FRQ) then `c` (create binary). One .FRQ per run.
+- Re-running UNIPROG3: scripts in `tests/fixtures/uniprog3/regen/` (`run.sh UNIPROG3_DIR JOB.FRQ OUT_DIR`,
+  `mkfrq.py`, `keys.py`, `dosbox.conf.in`); see "Regenerating the fixtures" in `docs/CTCSS-FORMAT.md`.
+  DOSBox 0.74 + Xvfb, keys via XTest (python ctypes on libXtst); `l` Enter (load) then `c` (create binary).

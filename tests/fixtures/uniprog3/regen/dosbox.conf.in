@@ -1,0 +1,17 @@
+# DOSBox 0.74 config for run.sh; @C@ and @CAP@ are replaced with the work and capture directories.
+[sdl]
+usescancodes=false
+output=surface
+[dosbox]
+captures=@CAP@
+[cpu]
+core=normal
+cycles=fixed 10000
+[mixer]
+nosound=true
+[speaker]
+pcspeaker=false
+[autoexec]
+mount c @C@
+c:
+uniprog3

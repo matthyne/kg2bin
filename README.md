@@ -232,4 +232,5 @@ For a KG107 job with Tx tones, WebCPSkg also builds the CTCSS `.CBN` file
 that Kyodo's UNIPROG3 makes (611 bytes, byte for byte the same as UNIPROG3).
 Tones are supported in zone 1 (bank 0) only, as in UNIPROG3; a tone in another
 bank is an error. The format is in [docs/CTCSS-FORMAT.md](docs/CTCSS-FORMAT.md);
-UNIPROG3 test jobs and their outputs are in `tests/fixtures/uniprog3/`.
+UNIPROG3 test jobs and their outputs are in `tests/fixtures/uniprog3/` (scripts to regenerate them
+with DOSBox are in `tests/fixtures/uniprog3/regen/`).
