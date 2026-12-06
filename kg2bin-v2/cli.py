@@ -8,8 +8,8 @@ from . import __version__
 from .rom import (RADIOS, ROM_SIZE, BANK_SIZE, RomError, build_rom, detect_xtl,
                   fmt_mhz, fmt_num, read_csv, read_rom, write_csv)
 
-RADIO_HELP = "kg107 / kg109 (VHF, 1500 kHz ref) or saw999 (UHF, 6000 kHz ref)"
-RADIO_NAMES = {1500: "Kyodo KG107/109", 6000: "Sawtron 999"}
+RADIO_HELP = "kg107 (VHF, 1500 kHz ref) or kg109 / saw999 (UHF, 6000 kHz ref)"
+RADIO_NAMES = {1500: "Kyodo KG107", 6000: "Sawtron 999 / Kyodo KG109"}
 
 TEMPLATE = """\
 bank,channel,rx_freq,tx_freq,desc,spacing

@@ -1,7 +1,7 @@
 # kg2bin
 
 Tools to create and read the channel ROM (EPROM) contents for
-**Kyodo KG107 / KG109** (VHF) and **Sawtron 999** (UHF) radios.
+**Kyodo KG107** (VHF) and **Kyodo KG109** / **Sawtron 999** (UHF) radios.
 
 - Write a channel list (CSV) into a `.bin` ready to burn to the EPROM
 - Read a `.bin` (e.g. dumped from a radio) back into a channel list or CSV
@@ -52,7 +52,7 @@ another name with `-o`). That protects original radio dumps, because the
 CSV export can't hold everything in a ROM: descriptions, corrupt records and
 slots above channel 99 aren't kept.
 
-`--radio` choices: `kg107` / `kg109` (VHF, 1500 kHz PLL reference) and
+`--radio` choices: `kg107` (VHF, 1500 kHz PLL reference), and `kg109` or
 `saw999` (UHF, 6000 kHz reference). `--xtl <kHz>` sets the reference
 directly instead. The reference isn't stored in the ROM, so `write` always
 needs one; `read` works it out from the ROM's divider values (it's
@@ -159,8 +159,8 @@ node kg2bin-v1/writerom.js --csv=data/vhfmarine.csv  --rom=roms/vhf-marine.bin  
 node kg2bin-v1/readrom.js --rom=roms/uhfcb-80ch.bin --xtl=6000
 ```
 
-`--xtl` is the radio's PLL reference in kHz: **1500 for the KG107/109, 6000
-for the Sawtron 999**. It isn't stored in the ROM, so reading with the wrong
+`--xtl` is the radio's PLL reference in kHz: **1500 for the KG107, 6000
+for the KG109 and Sawtron 999**. It isn't stored in the ROM, so reading with the wrong
 value gives wrong frequencies.
 
 Sample `readrom.js` output:

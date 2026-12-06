@@ -1,7 +1,7 @@
 # kg2bin v2 — Python tool
 
-`kg2bin` builds and reads channel ROMs for Kyodo KG107/109 (VHF) and
-Sawtron 999 (UHF) radios. It is the recommended tool. The original Node.js
+`kg2bin` builds and reads channel ROMs for Kyodo KG107 (VHF), Kyodo KG109
+and Sawtron 999 (UHF) radios. It is the recommended tool. The original Node.js
 version is in [`../kg2bin-v1/`](../kg2bin-v1/).
 
 ## Get the code
@@ -43,8 +43,8 @@ kg2bin read mychannels.bin                    # show channels (radio auto-detect
 kg2bin read old.bin --csv old.csv             # ROM -> editable CSV
 ```
 
-`--radio`: `kg107` / `kg109` (VHF) or `saw999` (UHF). Alternatively give the
-PLL reference with `--xtl <kHz>`: 1500 or 6000.
+`--radio`: `kg107` (VHF, 1500 kHz) or `kg109` / `saw999` (UHF, 6000 kHz).
+Alternatively give the PLL reference with `--xtl <kHz>`: 1500 or 6000.
 
 Useful `write` options:
 

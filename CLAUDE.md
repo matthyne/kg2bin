@@ -4,8 +4,9 @@ Guidance for Claude Code working in this repo.
 
 ## What this is
 
-Tools to encode/decode channel EPROMs for Kyodo KG107/109 (VHF, PLL ref
-`xtl`=1500 kHz) and Sawtron 999 (UHF, `xtl`=6000 kHz) radios.
+Tools to encode/decode channel EPROMs for Kyodo KG107 (VHF, PLL ref
+`xtl`=1500 kHz), Kyodo KG109 and Sawtron 999 (both UHF, `xtl`=6000 kHz)
+radios. KG109 is the 6 MHz UHF type (as Kyodo's UNIPROG3 uses).
 
 - `kg2bin-v2/` — Python 3.10+ CLI, stdlib only. The primary tool. The
   package is still imported as `kg2bin`: `kg2bin` is a git-tracked symlink to

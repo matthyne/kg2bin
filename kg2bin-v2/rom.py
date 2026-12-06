@@ -20,9 +20,10 @@ BANK_SIZE = SLOTS_PER_BANK * RECORD          # 2048
 EMPTY = 0xFF
 
 # PLL reference frequency (kHz) per radio model; not stored in the ROM.
+# KG107 is VHF (1500 kHz); KG109 is UHF (6000 kHz, as UNIPROG3 uses).
 RADIOS = {
     "kg107": 1500,
-    "kg109": 1500,
+    "kg109": 6000,
     "saw999": 6000,
 }
 STEPS = (Fraction(5), Fraction(10), Fraction(25, 2), Fraction(25), Fraction(30))

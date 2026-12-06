@@ -14,8 +14,8 @@ from fractions import Fraction
 from pathlib import Path
 
 from kg2bin.cli import main
-from kg2bin.rom import (Channel, RomError, build_rom, detect_xtl, encode_half,
-                        fmt_mhz, read_csv, read_rom, RX_OFFSET)
+from kg2bin.rom import (RADIOS, Channel, RomError, build_rom, detect_xtl,
+                        encode_half, fmt_mhz, read_csv, read_rom, RX_OFFSET)
 
 ROOT = Path(__file__).resolve().parent.parent
 NODE = ROOT / "tests" / "fixtures" / "node"
@@ -165,6 +165,10 @@ class CsvParsing(unittest.TestCase):
 
 
 class Cli(unittest.TestCase):
+    def test_kg109_is_uhf(self):
+        self.assertEqual(RADIOS["kg109"], 6000)
+        self.assertEqual(RADIOS["kg109"], RADIOS["saw999"])
+
     def test_detect_radio(self):
         self.assertEqual(detect_xtl((ROOT / "roms/uhfcb-80ch.bin").read_bytes()), 6000)
         self.assertEqual(detect_xtl((ROOT / "roms/vhf-marine.bin").read_bytes()), 1500)

@@ -45,7 +45,7 @@ node kg2bin-v1/readrom.js --rom=roms/uhfcb-80ch.bin --xtl=6000
 |--------|---------|---------|
 | `--csv` | Channel list to read (writerom only) | `data/data.csv` |
 | `--rom` | ROM file to write / read | `roms/rom.bin` |
-| `--xtl` | Radio's PLL reference in kHz: **1500** = Kyodo KG107/109, **6000** = Sawtron 999 | `1500` |
+| `--xtl` | Radio's PLL reference in kHz: **1500** = Kyodo KG107, **6000** = Kyodo KG109 / Sawtron 999 | `1500` |
 
 Defaults point at the repo's `data/` and `roms/` folders wherever you run
 from. The old style with a leading `2` (`node writerom.js 2 --csv=…`) still
