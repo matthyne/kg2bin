@@ -1,8 +1,9 @@
 // Import from WebFPP (the FM900 CPS): its .json project and the FM900 .CHL channel file.
 // FM900 Tx '' means simplex (Tx = Rx); 'X...' means receive only. Flags, power and scan are dropped.
-import { fmtTone, TONES_DHZ } from './ctcss';
-import { blankRow, type Row } from './project';
-import { fmtMHz, MAX_CHANNEL, parseMHz } from './rom';
+import { TONES_DHZ } from './ctcss';
+import { applyGrid, applyPlacement, applyTone, type ImportRow } from './import';
+import { blankRow } from './project';
+import { fmtMHz, MAX_CHANNEL, parseMHz, RomError, type RadioId } from './rom';
 
 // FM900 CTCSS letter code -> Hz (DS:0x0B8C of FM900.EXE).
 const CTCSS: [string, number][] = [
@@ -14,11 +15,12 @@ const CTCSS: [string, number][] = [
 ];
 const HZ_BY_LETTER = new Map(CTCSS);
 
-function toneFromLetter(code: string): string {
+/** Tenths of Hz for an FM900 CTCSS letter, or null if unknown / not a KG107 tone. */
+function dHzFromLetter(code: string): number | null {
   const hz = HZ_BY_LETTER.get(code);
-  if (hz === undefined) return '';
+  if (hz === undefined) return null;
   const d = Math.round(hz * 10);
-  return TONES_DHZ.includes(d) ? fmtTone(d) : '';
+  return TONES_DHZ.includes(d) ? d : null;
 }
 
 function mhz(s: string): string {
@@ -34,30 +36,53 @@ export function isFppProject(obj: unknown): boolean {
   return typeof obj === 'object' && obj !== null && (obj as { format?: unknown }).format === 'fm900-web';
 }
 
-export function rowsFromFppRows(rows: { num: string; rx: string; tx: string; ctcss: string; name?: string }[]): Row[] {
+export interface FppOptions { radio: RadioId; zones: 2 | 4 }
+type FppRow = { num: string; rx: string; tx: string; ctcss: string; name?: string };
+
+export function rowsFromFppRows(rows: FppRow[], o: FppOptions): ImportRow[] {
   let prev = 0;
   return rows.map((r) => {
     const n = parseInt(r.num, 10);
     const num = Number.isNaN(n) ? prev + 1 : n;
     prev = num;
+    const res: ImportRow = {
+      include: true, ok: true, reason: '', mode: 'FM',
+      source: [r.num, r.rx, r.tx, r.ctcss ?? '', r.name ?? ''],
+      row: { ...blankRow(), name: r.name ?? '' },
+    };
     const rx = mhz(r.rx);
     const t = (r.tx ?? '').trim();
     const tx = /^x/i.test(t) ? '' : t === '' ? rx : mhz(t);
-    const idx = Math.max(num, 1) - 1;
-    return {
-      ...blankRow(),
-      bank: String(Math.floor(idx / MAX_CHANNEL)),
-      channel: String((idx % MAX_CHANNEL) + 1),
-      rx, tx,
-      txTone: tx === '' ? '' : toneFromLetter(r.ctcss ?? ''),
-      name: r.name ?? '',
-    };
+    res.row.rx = rx;
+    res.row.tx = tx;
+    try {
+      const rxHz = parseMHz(rx);
+      if (rxHz === null) throw new RomError('no frequency');
+      const txHz = tx === '' ? null : parseMHz(tx);
+      if (tx !== '' && txHz === null) throw new RomError(`not a frequency: '${tx}'`);
+      applyGrid(res, rxHz, txHz, o.radio);
+    } catch (e) {
+      if (!(e instanceof RomError)) throw e;
+      res.reason = res.reason ? `${res.reason}; ${e.message}` : e.message;
+      res.ok = false;
+      res.include = false;
+    }
+    const code = (r.ctcss ?? '').trim();
+    if (code) {
+      const d = dHzFromLetter(code);
+      const msg = d === null ? `unknown CTCSS code ${code}: tone not imported` : '';
+      if (d !== null) {
+        applyTone(res, d, o.radio);
+      } else res.reason = res.reason ? `${res.reason}; ${msg}` : msg;
+    }
+    applyPlacement(res, Math.max(num, 1) - 1, o.zones);
+    return res;
   });
 }
 
-export function rowsFromFppProject(obj: unknown): Row[] {
+export function rowsFromFppProject(obj: unknown, o: FppOptions): ImportRow[] {
   const rows = (obj as { rows?: unknown }).rows;
-  return rowsFromFppRows(Array.isArray(rows) ? rows : []);
+  return rowsFromFppRows(Array.isArray(rows) ? rows : [], o);
 }
 
 function latin1(b: Uint8Array): string {
@@ -71,14 +96,14 @@ function cstr(b: Uint8Array): string {
 }
 
 /** FM900 .CHL: 24-byte records (num u16, rx[9], tx[9], flags u16, ctcss[2]); the list ends at the first empty slot. */
-export function rowsFromChl(data: Uint8Array): Row[] {
-  const rows: { num: string; rx: string; tx: string; ctcss: string }[] = [];
+export function rowsFromChl(data: Uint8Array, o: FppOptions): ImportRow[] {
+  const rows: FppRow[] = [];
   for (let i = 0; i + 24 <= data.length; i += 24) {
     const r = data.subarray(i, i + 24);
     if (r[0] === 0 && r[1] === 0) break;
     // byte 23 is often junk when byte 22 is 0 (no CTCSS)
-    const ctcss = r[22] && r[23] === 0 ? cstr(r.subarray(22, 24)) : '';
+    const ctcss = !r[22] ? '' : r[23] === 0 ? cstr(r.subarray(22, 24)) : latin1(r.subarray(22, 24)) + '?';
     rows.push({ num: String(r[0] | (r[1] << 8)), rx: cstr(r.subarray(2, 11)), tx: cstr(r.subarray(11, 20)), ctcss });
   }
-  return rowsFromFppRows(rows);
+  return rowsFromFppRows(rows, o);
 }

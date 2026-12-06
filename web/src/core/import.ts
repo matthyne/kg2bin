@@ -147,10 +147,35 @@ function toneCell(s: string): number | null {
   return Number(m[1]) * 10 + Number(m[2] ?? 0);
 }
 
+type Res = ImportRow;
+const note = (res: Res, msg: string) => { res.reason = res.reason ? `${res.reason}; ${msg}` : msg; };
+const fail = (res: Res, msg: string) => { note(res, msg); res.include = false; res.ok = false; };
+
+/** Fill spacing from the channel grid (bestStep); not on any grid -> row fails. */
+export function applyGrid(res: Res, rxHz: number, txHz: number | null, radio: RadioId): void {
+  const step = bestStep(rxHz, txHz, RADIOS[radio].xtlHz);
+  if (step === null) fail(res, 'not on any channel grid');
+  else res.row.spacing = fmtKHz(step);
+}
+
+/** Set the Tx tone (tenths of Hz) with the radio's rules; notes when it can't be kept. */
+export function applyTone(res: Res, dHz: number, radio: RadioId): void {
+  if (!RADIOS[radio].ctcss) note(res, 'Sawtron 999 has no CTCSS');
+  else if (res.row.tx === '') note(res, 'tone dropped: receive-only channel');
+  else res.row.txTone = fmtTone(parseTableTone(fmtTone(dHz))!);
+}
+
+/** Place the row at linear index idx (99 channels per bank); flags banks the radio can't use. */
+export function applyPlacement(res: Res, idx: number, zones: 2 | 4): void {
+  const bank = Math.floor(idx / MAX_CHANNEL);
+  res.row.bank = String(bank);
+  res.row.channel = String((idx % MAX_CHANNEL) + 1);
+  if (bank >= 4) fail(res, `bank ${bank} out of range 0-3`);
+  else if (bank >= zones) note(res, 'needs the 4-zone option');
+}
+
 export function convert(table: string[][], start: number, mapping: Mapping, o: ImportOptions): ImportRow[] {
   const get = (r: string[], f: Field) => (mapping.map[f] !== undefined ? (r[mapping.map[f]!] ?? '').trim() : '');
-  const xtl = RADIOS[o.radio].xtlHz;
-  const hasCtcss = RADIOS[o.radio].ctcss;
   const rxOnlyIfBlank = mapping.format === 'kg2bin CSV';   // a kg2bin CSV's blank Tx is receive only
   let next = o.bank * MAX_CHANNEL + o.firstChannel - 1;     // linear 0-based index over banks of 99
   const out: ImportRow[] = [];
@@ -162,8 +187,6 @@ export function convert(table: string[][], start: number, mapping: Mapping, o: I
     if (!src.some((c) => c.trim())) continue;
     const mode = get(src, 'mode');
     const res: ImportRow = { include: true, ok: true, reason: '', source: src, mode, row: { ...blankRow(), name: get(src, 'name') } };
-    const note = (msg: string) => { res.reason = res.reason ? `${res.reason}; ${msg}` : msg; };
-    const fail = (msg: string) => { note(msg); res.include = false; res.ok = false; };
     let rxHz: number | null = null, txHz: number | null = null;
     try {
       const rxs = get(src, 'rx');
@@ -179,20 +202,20 @@ export function convert(table: string[][], start: number, mapping: Mapping, o: I
         txHz = freqHz(offs);
       } else if ((dup === '+' || dup === '-') && offs) {
         txHz = rxHz + (dup === '-' ? -1 : 1) * Math.abs(offsetHz(offs));
+      } else if ((dup === '+' || dup === '-') && !offs) {
+        note(res, 'no offset given: simplex');
       } else if (!dup && offs && /^[+-]/.test(offs)) {
         txHz = rxHz + offsetHz(offs);
       }
       if (txHz !== null && txHz <= 0) throw new RomError('Tx frequency is not positive');
       res.row.rx = fmtMHz(rxHz);
       res.row.tx = txHz === null ? '' : fmtMHz(txHz);
-      const step = bestStep(rxHz, txHz, xtl);
-      if (step === null) throw new RomError('not on any channel grid');
-      res.row.spacing = fmtKHz(step);
+      applyGrid(res, rxHz, txHz, o.radio);
     } catch (e) {
       if (!(e instanceof RomError)) throw e;
-      fail(e.message);
+      fail(res, e.message);
     }
-    if (mode && NON_FM.test(mode) && !/^(fm|nfm|fmn|wfm)$/i.test(mode)) fail(`mode ${mode} isn't analogue FM`);
+    if (mode && NON_FM.test(mode) && !/^(fm|nfm|fmn|wfm)$/i.test(mode)) fail(res, `mode ${mode} isn't analogue FM`);
     try {
       let d: number | null = null;
       if (mapping.map.toneMode !== undefined) {        // CHIRP: the tone frequencies only count in Tone / TSQL mode
@@ -204,13 +227,11 @@ export function convert(table: string[][], start: number, mapping: Mapping, o: I
         d = toneCell(get(src, 'txTone') || get(src, 'tone') || get(src, 'rxTone'));
       }
       if (d !== null) {
-        if (!hasCtcss) note('Sawtron 999 has no CTCSS');
-        else if (res.row.tx !== '') res.row.txTone = fmtTone(parseTableTone(fmtTone(d))!);
-        else note('tone dropped: receive-only channel');
+        applyTone(res, d, o.radio);
       }
     } catch (e) {
       if (!(e instanceof RomError)) throw e;
-      note(`${e.message} (imported without a tone)`);
+      note(res, `${e.message} (imported without a tone)`);
     }
     // numbering: file numbers when asked and present, else sequential
     const fileNum = parseInt(get(src, 'ch'), 10);
@@ -224,14 +245,13 @@ export function convert(table: string[][], start: number, mapping: Mapping, o: I
       idx = next;
     }
     if (idx < 0) {
-      note(`channel ${fileNum + shift} is outside 1..${MAX_CHANNEL}`);
+      note(res, `channel ${fileNum + shift} is outside 1..${MAX_CHANNEL}`);
       res.include = false;
     } else {
-      const bank = Math.floor(idx / MAX_CHANNEL);
-      res.row.bank = String(bank);
-      res.row.channel = String((idx % MAX_CHANNEL) + 1);
-      if (bank >= 4) fail(`bank ${bank} out of range 0-3`);
-      else if (bank >= o.zones) note('needs the 4-zone option');
+      applyPlacement(res, idx, o.zones);
+      if (o.useFileNumbers && !Number.isNaN(fileNum) && fileNum + shift > MAX_CHANNEL) {
+        note(res, `channel ${fileNum + shift} placed at bank ${res.row.bank} ch ${res.row.channel}`);
+      }
       if (res.ok) next = idx + 1;
     }
     out.push(res);

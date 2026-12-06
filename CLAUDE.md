@@ -113,11 +113,13 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   (`parseMHz` after decimal-comma / MHz / kHz / plain-Hz cleanup); blank Tx = Rx (simplex) except in a kg2bin CSV
   (receive only); spacing = `bestStep`, none -> `not on any channel grid`. Tones: saw999 drops them with
   `Sawtron 999 has no CTCSS`. Numbering is linear over banks of 99 channels (ch 99 -> ch 1 of bank+1); banks >= zones
-  stay `ok/include` with reason `needs the 4-zone option`; bank >= 4 is an error. `Field` also has `rxTone`
+  stay `ok/include` with reason `needs the 4-zone option`; file numbers > 99 and +/- duplex without offset get notes; bank >= 4 is an error. `Field` also has `rxTone`
   (CHIRP TSQL tone) beyond the brief.
 - `web/src/core/fpp.ts` — `isFppProject` (`format === 'fm900-web'`), `rowsFromFppProject`, `rowsFromFppRows`,
-  `rowsFromChl` (24-byte records). Tx '' -> Tx = Rx, 'X..' -> receive only; FM900 CTCSS letter -> tone text
-  (dropped if not in the KG107 table); flags/power/scan dropped; spacing left blank (auto); bank/channel from num.
+  `rowsFromChl` (24-byte records); all take `{radio, zones}` and return `ImportRow[]` like `convert`, reusing
+  its `applyGrid`/`applyTone`/`applyPlacement` (unknown CTCSS letter -> row kept, reason `unknown CTCSS code X: tone not
+  imported`; same saw999 / zone / bank / grid rules). Tx '' -> Tx = Rx, 'X..' -> receive only; FM900 CTCSS letter -> tone text
+  (dropped if not in the KG107 table); flags/power/scan dropped; spacing from `bestStep`; bank/channel from num (99 per bank).
 - `web/test/fixtures/` — `2m-sydney.json` (WebFPP project), `80CHCB.CHL`/`.JOB` (FM900 files).
 - `web/src/core/eprom.ts` — copy of WebFPP's EPROM part table (2764/27128/27256/27512, image mirrored).
 - `web/test/rom.test.ts` — golden ROMs, round trip over `roms/` and `master-roms/`, and a cross-check

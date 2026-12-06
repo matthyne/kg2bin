@@ -108,4 +108,13 @@ describe('CSV import', () => {
     const four = run(text, { zones: 4 });
     expect(four.rows[198].reason).toBe('');
   });
+
+  it('notes file numbers that wrap into the next bank and +/- with no offset', () => {
+    const w = run('Location,Frequency\n1,146.7\n120,146.7\n').rows[1];
+    expect(w.row).toMatchObject({ bank: '1', channel: '21' });
+    expect(w.reason).toBe('channel 120 placed at bank 1 ch 21');
+    const d = run('Frequency,Duplex\n146.7,-\n').rows[0];
+    expect(d.row.tx).toBe('146.7000');
+    expect(d.reason).toBe('no offset given: simplex');
+  });
 });
