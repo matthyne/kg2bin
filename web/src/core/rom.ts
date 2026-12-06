@@ -270,9 +270,9 @@ export function readRom(rom: Uint8Array, xtlHz: number): Slot[] {
 
 // ---------- grid helpers ----------
 
-/** Largest step on which rx (minus the RX offset) and tx both sit on the channel grid. */
+/** First step in preference order 25, 12.5, 10, 5, 30 kHz that puts rx (minus the RX offset) and tx on grid. */
 export function bestStep(rxHz: number, txHz: number | null, xtlHz: number): number | null {
-  for (const step of [...STEPS_HZ].reverse()) {
+  for (const step of [25000, 12500, 10000, 5000, 30000]) {
     if (xtlHz % step !== 0) continue;
     if ((rxHz - RX_OFFSET_HZ) % step !== 0) continue;
     if (txHz !== null && txHz % step !== 0) continue;
