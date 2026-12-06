@@ -118,9 +118,10 @@ to 26 characters, the rest to 32), then 5 lines per channel, each padded to
 
 ## Open questions
 
-- Which chip / board the `.CBN` is for, and where in it the file goes (the
-  KG107 operator's manual scan could not be read here; check "Optional
-  items").
+- Which chip on the board the `.CBN` is for, its size, and where in it the
+  file goes. The KG107 operator's manual, "3. Optional items", lists the
+  CTCSS option as model **07-QCT(A) / 07-QCT(C)** but names no chip; the
+  service manual may.
 - Whether the radio uses the RX (decode) bytes; WebCPSkg writes TX tones only
   (decode is out of scope), so they stay `0xFF`.
 - How a 2-zone (or 4-zone) KG107 gets tones for zone 2: not possible with
