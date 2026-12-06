@@ -5,6 +5,7 @@ import { eprom } from '../core/eprom';
 import { Project, isBlank, loadProjectJson, newProject } from '../core/project';
 import { VERSION_LABEL } from '../version';
 import { History } from './history';
+import { ChannelsPanel } from './ChannelsPanel';
 import { RADIO_LABELS, RadioPanel } from './RadioPanel';
 import { download, loadSaved, pickFiles, safeName, save } from './files';
 import { Icon } from './icons';
@@ -15,7 +16,9 @@ const TABS: [Tab, string][] = [
   ['radio', 'Radio'], ['channels', 'Channels'], ['build', 'Build'], ['read', 'Read'], ['help', 'Help'],
 ];
 
-export type Update = (fn: (p: Project) => Project) => void;
+/** `coalesce: true` only for typing into a text input: consecutive typing within 800 ms is one undo step.
+ *  Every other update (selects, structural edits, example load, ...) is its own undo step. */
+export type Update = (fn: (p: Project) => Project, opts?: { coalesce?: boolean }) => void;
 
 const initial = loadSaved();
 
@@ -30,19 +33,17 @@ export function App() {
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const lastPush = useRef(0);
 
-  const update: Update = (fn) => {
+  const update: Update = (fn, opts) => {
     const h = hist.current;
     const n = fn(h.current);
     const now = Date.now();
-    if (now - lastPush.current <= 800 && h.canUndo()) h.undo();   // coalesce typing into one undo step
+    // lastPush is only set by coalescing updates, so a structural edit is never merged into (or by) typing.
+    if (opts?.coalesce && now - lastPush.current <= 800 && h.canUndo()) h.undo();
     h.push(n);
-    lastPush.current = now;
+    lastPush.current = opts?.coalesce ? now : 0;
     setProject(n);
   };
-  const replace = (p: Project) => {
-    lastPush.current = 0;
-    update(() => p);
-  };
+  const replace = (p: Project) => update(() => p);
   const doUndo = () => {
     const v = hist.current.undo();
     if (!v) return;
@@ -153,7 +154,8 @@ export function App() {
 
       <main class="main">
         {tab === 'radio' && <RadioPanel p={project} a={a} update={update} />}
-        {tab !== 'radio' && <div class="panel"><section class="card"><h2>{TABS.find(([id]) => id === tab)![1]}</h2><p class="hint">Coming soon.</p></section></div>}
+        {tab === 'channels' && <ChannelsPanel p={project} a={a} update={update} notify={notify} />}
+        {tab !== 'radio' && tab !== 'channels' && <div class="panel"><section class="card"><h2>{TABS.find(([id]) => id === tab)![1]}</h2><p class="hint">Coming soon.</p></section></div>}
       </main>
 
       <footer class="statusbar">

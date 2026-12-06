@@ -12,7 +12,7 @@ export const RADIO_LABELS: Record<RadioId, string> = {
 };
 
 export function RadioPanel({ p, a, update }: { p: Project; a: Analysis; update: Update }) {
-  const set = (patch: Partial<Project>) => update((q) => ({ ...q, ...patch }));
+  const set = (patch: Partial<Project>, coalesce = false) => update((q) => ({ ...q, ...patch }), { coalesce });
   const radio = RADIOS[p.radio];
 
   const loadExample = (i: number) => {
@@ -29,7 +29,7 @@ export function RadioPanel({ p, a, update }: { p: Project; a: Analysis; update: 
         <h2>Job</h2>
         <label class="field">
           <span class="lab">Job name <small>(file name, up to {JOB_NAME_MAX} chars)</small></span>
-          <input value={p.name} maxLength={JOB_NAME_MAX} onInput={(e) => set({ name: (e.target as HTMLInputElement).value })} />
+          <input value={p.name} maxLength={JOB_NAME_MAX} onInput={(e) => set({ name: (e.target as HTMLInputElement).value }, true)} />
         </label>
         <label class="field">
           <span class="lab">Start from an example</span>

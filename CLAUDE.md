@@ -125,14 +125,19 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   (dropped if not in the KG107 table); flags/power/scan dropped; spacing from `bestStep`; bank/channel from num (99 per bank).
 - `web/test/fixtures/` — `2m-sydney.json` (WebFPP project), `80CHCB.CHL`/`.JOB` (FM900 files).
 - `web/src/core/eprom.ts` — copy of WebFPP's EPROM part table (2764/27128/27256/27512, image mirrored).
-- `web/src/ui/` — app shell (v0.7.0): `App.tsx` (top bar, tabs Radio/Channels/Build/Read/Help, status bar,
-  undo/redo, autosave, drag-drop `.json`; Channels/Build/Read/Help are "coming soon" placeholders until tasks 9-12; Build tab
+- `web/src/ui/` — app shell + Channels tab (v0.8.0): `App.tsx` (top bar, tabs Radio/Channels/Build/Read/Help, status bar,
+  undo/redo, autosave, drag-drop `.json`; Build/Read/Help are "coming soon" placeholders until tasks 10-12; Build tab
   button shows READY/NOT READY with hover = `analysis.buildError`), `RadioPanel.tsx` (job name <= 32, radio, 4-zone checkbox,
   example loader that confirms before replacing a non-blank project), `history.ts` (DOM-free `History<T>` undo stack, limit 100;
-  App coalesces edits within 800 ms), `files.ts` (download/pick, `loadSaved` -> `{project, error?}` falls back to `newProject()`
+  `App.update(fn, {coalesce: true})` merges typing within 800 ms into one undo step; every other update, including selects, structural edits and example load, is its own step and resets the timer), `files.ts` (download/pick, `loadSaved` -> `{project, error?}` falls back to `newProject()`
   on a `RomError`, `save`, `safeName`), `theme.ts`, `icons.tsx` + `core/icons.ts` (MDI paths). localStorage keys:
   `webcpskg:project` (autosave) and `webcpskg:theme` (index.html pre-paint script must list the same theme ids as `THEMES`).
-  `style.css` is WebFPP's.
+  `style.css` is WebFPP's plus a `channels grid` block at the end.
+  `ChannelsPanel.tsx` (grid: zone select shown 1-based over 0-based `Row.bank`, ch, Rx, Tx placeholder "Rx only", spacing select
+  with the Auto step greyed, tone select hidden on saw999, per-row error, per-row Round (only when the error says "channel grid":
+  row spacing, else 25 kHz on kg107 / 12.5 kHz on saw999; Rx on the 21.6 MHz-offset grid, Tx on the plain grid) / insert / duplicate
+  (next free channel) / delete; zone filter; Fill and Paste dialogs; a spreadsheet paste into any cell fills rows from there) and
+  `grid.ts` (DOM-free `sortRows`, `fillRows`, `pasteRows`; `test/grid.test.ts`).
 - `web/test/rom.test.ts` — golden ROMs, round trip over `roms/` and `master-roms/`, and a cross-check
   against `python3 -m kg2bin read` (cwd = repo root, via the `kg2bin` symlink).
 - `web/scripts/gen-examples.mjs` — embeds the raw CSV text of `data/{uhfcb-80ch,vhfmarine,vhf2m-vk2}.csv`

@@ -25,7 +25,16 @@ import, exact Hz, 99 channels per bank overflowing into the next) and `fpp.ts` (
 
 ## App shell
 
-`src/ui/App.tsx`: top bar (New / Open / Save / Export CSV / Undo / Redo / theme), tabs, status bar. Only the Radio tab
-is built so far (job name, radio, 4-zone option, example list); Channels, Build, Read and Help are placeholders. The
+`src/ui/App.tsx`: top bar (New / Open / Save / Export CSV / Undo / Redo / theme), tabs, status bar. The Radio tab
+(job name, radio, 4-zone option, example list) and the Channels tab are built; Build, Read and Help are placeholders. The
 project autosaves to `localStorage` (`webcpskg:project`; the theme is `webcpskg:theme`). A saved project that can't be read
 is replaced by a new one with a message.
+
+## Channels tab
+
+One row per channel: zone (shown from 1; the CSV and project file number banks from 0), channel 1-99, Rx and Tx MHz (blank Tx =
+receive only), spacing (Auto shows the step it picked, greyed), Tx tone (KG107 only) and a name (not stored in the radio).
+Each row shows its own problem. A row whose frequency is off the channel grid gets a Round button; nothing is rounded silently.
+Row buttons: insert below, duplicate (takes the next free channel number), delete. Toolbar: add, Fill (a run of channels at a
+fixed step, like UNIPROG3's Sequence), Paste (tab-separated rows from a spreadsheet; pasting into a cell works too), Sort, and a
+zone filter. Typing merges into one undo step; every other edit is a separate undo step.
