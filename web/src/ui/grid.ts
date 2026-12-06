@@ -44,8 +44,11 @@ export function fillRows(rows: Row[], at: number, f: FillSpec): Row[] {
 
 /** Paste tab-separated rows from a spreadsheet starting at row `at`. Columns in grid order: zone (1-based), ch, rx, tx,
  *  spacing, tone (only when `withTone`), name. Columns missing from a line leave that field unchanged; rows are appended
- *  as needed. A leading "Zone" header line is skipped. */
-export function pasteRows(rows: Row[], at: number, text: string, withTone = true): Row[] {
+ *  as needed. With `targets` (row indices, e.g. the rows visible under a zone filter) line k goes to targets[k] and lines
+ *  beyond them are appended as new rows in `newBank` (a zone column in the paste still wins), so hidden rows are never touched. A leading "Zone" header line is skipped. */
+export function pasteRows(
+  rows: Row[], at: number, text: string, withTone = true, targets?: number[], newBank = '',
+): Row[] {
   const lines = text.split(/\r?\n/);
   while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
   if (lines.length && /^zone$/i.test(lines[0].split('\t')[0].trim())) lines.shift();
@@ -55,14 +58,15 @@ export function pasteRows(rows: Row[], at: number, text: string, withTone = true
   const out = rows.slice();
   lines.forEach((line, i) => {
     const cells = line.split('\t');
-    const base = out[at + i] ?? blankRow();
-    const r = { ...base };
+    const idx = targets ? targets[i] ?? out.length : at + i;
+    const r = { ...(out[idx] ?? { ...blankRow(), bank: targets ? newBank : '' }) };
     keys.forEach((k, c) => {
       if (c >= cells.length) return;
       const v = cells[c].trim();
+      if (targets && k === 'bank' && v === '') return;   // filtered paste: an empty zone cell keeps the row's zone
       r[k] = k === 'bank' && /^\d+$/.test(v) ? String(Number(v) - 1) : v;
     });
-    out[at + i] = r;
+    out[idx] = r;
   });
   return out;
 }

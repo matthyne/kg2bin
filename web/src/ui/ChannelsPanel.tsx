@@ -41,11 +41,12 @@ function nextFree(rows: Row[], bank: string): string {
 export function ChannelsPanel({ p, a, update, notify }: {
   p: Project; a: Analysis; update: Update; notify: (m: string, e?: boolean) => void;
 }) {
-  const [zone, setZone] = useState<number | null>(null);   // 0-based bank filter, null = all
+  const [zoneSel, setZone] = useState<number | null>(null);   // 0-based bank filter, null = all
   const [dialog, setDialog] = useState<'none' | 'fill' | 'paste'>('none');
   const radio = RADIOS[p.radio];
   const withTone = radio.ctcss;
   const nz = p.zones;
+  const zone = zoneSel !== null && zoneSel < nz ? zoneSel : null;   // 4 -> 2 zones resets the filter to All
 
   const setRows = (fn: (rows: Row[]) => Row[]) => update((q) => ({ ...q, rows: fn(q.rows) }));
   const setRow = (i: number, patch: Partial<Row>, coalesce = false) =>
@@ -93,7 +94,8 @@ export function ChannelsPanel({ p, a, update, notify }: {
     const text = e.clipboardData?.getData('text') ?? '';
     if (!/[\t\n]/.test(text.replace(/\r?\n$/, ''))) return;
     e.preventDefault();
-    setRows((rows) => pasteRows(rows, i, text, withTone));
+    const targets = visible.slice(visible.indexOf(i));
+    setRows((rows) => pasteRows(rows, i, text, withTone, targets, zone !== null ? String(zone) : ''));
   };
 
   const zones = Array.from({ length: nz }, (_, k) => k);
@@ -152,7 +154,7 @@ export function ChannelsPanel({ p, a, update, notify }: {
                 const zoneVal = zoneLabel(r.bank);
                 const zoneKnown = zoneVal === '' || zones.some((z) => String(z + 1) === zoneVal);
                 return (
-                  <tr class={err ? 'err' : ''}>
+                  <tr key={i} class={err ? 'err' : ''}>
                     <td class="rn">{i + 1}</td>
                     <td><select data-row={i} data-col="bank" value={zoneVal} aria-label={`Zone, row ${i + 1}`}
                       onChange={(e) => { const v = (e.target as HTMLSelectElement).value; setRow(i, { bank: v === '' ? '' : String(Number(v) - 1) }); }}>
@@ -207,7 +209,8 @@ export function ChannelsPanel({ p, a, update, notify }: {
         }} />}
       {dialog === 'paste' && <PasteDialog withTone={withTone} start={firstBlank < 0 ? p.rows.length : firstBlank} close={() => setDialog('none')}
         apply={(at, txt) => {
-          setRows((rows) => pasteRows(rows, at, txt, withTone));
+          const targets = visible.filter((k) => k >= at);
+          setRows((rows) => pasteRows(rows, at, txt, withTone, targets, zone !== null ? String(zone) : ''));
           setDialog('none');
         }} />}
     </div>

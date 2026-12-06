@@ -64,6 +64,22 @@ describe('pasteRows', () => {
     const out = pasteRows([row({})], 0, '1\t3\t446.0\t446.0\t12.5\tCB 3', false);
     expect(out[0]).toMatchObject({ spacing: '12.5', txTone: '', name: 'CB 3' });
   });
+  it('with targets (zone filter) skips hidden rows and appends the rest in the filtered zone', () => {
+    const rows = [
+      row({ bank: '0', channel: '1', name: 'a' }),
+      row({ bank: '1', channel: '1', name: 'hidden' }),
+      row({ bank: '0', channel: '2', name: 'b' }),
+    ];
+    const out = pasteRows(rows, 0, 'x\t10\t100\n1\t11\t101\n\t12\t102', true, [0, 2], '0');
+    expect(out[1]).toBe(rows[1]);
+    expect(out).toHaveLength(4);
+    expect(out.map((r) => r.channel)).toEqual(['10', '1', '11', '12']);
+    expect(out[3].bank).toBe('0');            // new row: the filtered zone (empty zone cell keeps it)
+  });
+  it('a zone column in the paste wins over the filtered zone for appended rows', () => {
+    const out = pasteRows([row({ bank: '0' })], 0, '2\t1\t100\n2\t2\t101', true, [0], '0');
+    expect(out.map((r) => r.bank)).toEqual(['1', '1']);
+  });
   it('keeps a non-numeric zone as typed so analysis flags it', () => {
     expect(pasteRows([row({})], 0, 'x\t1')[0].bank).toBe('x');
   });
