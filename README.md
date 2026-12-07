@@ -20,7 +20,7 @@ Nothing is uploaded; everything runs in the page.
 
 - Edit channels in a grid (zone, channel, Rx, Tx, spacing, tone, name), with per-row error messages
 - Build and download the `.bin` for a 2716, 2732, 2764, 27128, 27256 or 27512 (the zones the job uses are repeated to
-  fill the chip). The Build tab and the file name show the radio:
+  fill the chip; with 4 zones it is always the full 8 KB, unused zones left blank, on a 2764 or larger). The Build tab and the file name show the radio:
   `<job>-kg107.bin` or `<job>-saw999.bin` (and `<job>-kg107.cbn` for tones)
 - Print a one-page channel cheat sheet (PDF, A4 or A5) to keep with the radio
 - Read a `.bin` back into a channel list (also Key KM150 2 m / KM450 70 cm images, read only, in the web app)

@@ -4,7 +4,7 @@
 import type { Analysis } from './analyze';
 import { type Segment, splitCallsigns } from './callsign';
 import { fmtTone } from './ctcss';
-import { eprom, zonesUsed } from './eprom';
+import { projectPart, zonesUsed } from './eprom';
 import { ICONS, type IconName } from './icons';
 import { A4, A5, type Colour, type Font, PdfPage, textWidth } from './pdf';
 import type { Project } from './project';
@@ -233,7 +233,7 @@ function drawSheet(p: Project, a: Pick<Analysis, 'rows' | 'channels'>, size: She
     { icon: 'radio', text: BANDS[p.radio] },
     { icon: 'antenna', text: `${entries.length} ch` },
     { text: zones === 1 ? '1 zone' : `${zones} zones` },
-    { icon: 'chip', text: eprom(p.eprom).part },
+    { icon: 'chip', text: projectPart(p).part },
     { icon: 'calendar', text: today() },
   ];
   y = infoLine(page, info, MARGIN, y, leftW, 9 * S);

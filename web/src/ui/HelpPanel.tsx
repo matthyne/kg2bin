@@ -80,6 +80,9 @@ export function HelpPanel() {
             chip (zone 1 in every 2 KB block, or zones 1-2 in every 4 KB block). The radio then finds the channels whatever
             the chip's extra address lines are set to, for example a 2764 in a radio built for a 2716.</li>
           <li>A chip too small for the job (a 2716 with channels in zone 2) is refused on the Build tab.</li>
+          <li>With <b>4 zones</b> ticked the chip must be 8 KB or larger: the modification selects zones 3-4 with an address
+            line a 2716 / 2732 doesn't have, so those two are greyed out and a 2764 is used. The whole 8 KB is written: zones
+            with no channels stay blank, never copies of zones 1-2 (a bigger chip repeats the full 8 KB).</li>
           <li>2716 and 2732 are 24-pin parts; the others are 28-pin. Older 2716/2732 chips need a 21-25 V programming
             voltage that some programmers can't supply.</li>
           <li>The Build tab shows a <code>minipro</code> part name. How you program the chip is up to you.</li>

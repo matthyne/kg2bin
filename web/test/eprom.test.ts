@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { EPROMS, chipImage, eprom, zonesUsed } from '../src/core/eprom';
+import { EPROMS, chipImage, chipZones, eprom, projectPart, zonesUsed } from '../src/core/eprom';
 import { readImage } from '../src/core/readimg';
 import { RomError } from '../src/core/rom';
 
@@ -99,5 +99,26 @@ describe('reading a chip image back', () => {
     const r = readImage(saw);
     expect(new Set(r.rows.map((x) => x.bank))).toEqual(new Set(['0', '1', '2', '3']));
     expect(r.mirrored).toBe(false);
+  });
+});
+
+describe('4-zone projects', () => {
+  it('need an 8 KB part: a 2716 / 2732 choice becomes a 2764; larger parts are kept', () => {
+    expect(projectPart({ zones: 4, eprom: '2716' }).part).toBe('2764');
+    expect(projectPart({ zones: 4, eprom: '2732' }).part).toBe('2764');
+    expect(projectPart({ zones: 4, eprom: '27256' }).part).toBe('27256');
+    expect(projectPart({ zones: 4 }).part).toBe('2764');
+    expect(projectPart({ zones: 2, eprom: '2716' }).part).toBe('2716');
+  });
+
+  it('write the whole 8 KB: unused zones 3-4 stay blank, not copies of zones 1-2', () => {
+    const img = zones(2);
+    expect(chipZones({ zones: 4 }, [{ bank: 0 }, { bank: 1 }])).toBe(4);
+    expect(chipZones({ zones: 2 }, [{ bank: 0 }, { bank: 1 }])).toBe(2);
+    const out = chipImage(img, '2764', chipZones({ zones: 4 }, [{ bank: 0 }]));
+    expect(eq(out, img)).toBe(true);
+    expect(out.subarray(2 * Z).every((b) => b === 0xff)).toBe(true);
+    const big = chipImage(img, '27256', 4);
+    for (let o = 0; o < big.length; o += 0x2000) expect(eq(big.subarray(o, o + 0x2000), img)).toBe(true);
   });
 });

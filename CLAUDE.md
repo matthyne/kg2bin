@@ -148,7 +148,9 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
 - `web/src/core/eprom.ts` — EPROM parts (from WebFPP's table, plus 24-pin 2716/2732): 2716 2 KB, 2732 4 KB, 2764 8 KB (default),
   27128/27256/27512. `zonesUsed(channels)` = highest zone (1-4); `chipImage(img, part, used)` repeats the first 1, 2 or 4 zones
   (2/4/8 KB) to fill the part (so unknown A11/A12/extra pins don't matter, e.g. a 2764 in a radio built for a 2716; user request
-  Dec 2026), RomError if the part is too small ("a 2716 (2 KB) holds zone 1 only; this job uses zone 2"). `chipNote` = hint text.
+  Dec 2026), RomError if the part is too small ("a 2716 (2 KB) holds zone 1 only; this job uses zone 2"). `chipNote` = hint text. 4-zone projects (user, Dec 2026): `projectPart(p)` = at least a
+  2764 (a stored 2716/2732 is kept but built as 2764; Build greys them out; status bar and cheat sheet use it too), `chipZones(p, chs)`
+  = 4 so the full 8 KB is the block (zones 3-4 blank, never copies of 1-2).
   Chip files therefore differ from the CLI's 8 KB file when a job uses 1-2 zones; `analyze().image` is still the CLI's 8 KB.
 - `web/src/ui/` — app shell + all tabs + Open/Import: `App.tsx` (top bar, tabs Radio/Channels/Build/Read/Help, status bar,
   undo/redo, autosave, drag-drop / Open of every file kind (see below); Build tab

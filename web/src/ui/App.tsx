@@ -4,7 +4,7 @@ import { type SheetOpts, type SheetSize, cheatSheet, sheetEntries } from '../cor
 import { formatKgCsv } from '../core/csv';
 import { isKgCsv, readKgCsv } from '../core/import';
 import { isFppProject, rowsFromChl, rowsFromFppProject } from '../core/fpp';
-import { eprom } from '../core/eprom';
+import { projectPart } from '../core/eprom';
 import { Project, Row, isBlank, loadProjectJson, newProject } from '../core/project';
 import { VERSION_LABEL } from '../version';
 import { History } from './history';
@@ -246,7 +246,7 @@ export function App() {
         <span class="sbi" title="Channels programmed"><Icon name="antenna" size={14} />{nch} ch</span>
         <span class="sbi" title="Zones (banks)">
           {project.zones === 4 ? '4 zones (modified)' : '2 zones'}</span>
-        <span class="sbi" title={`EPROM: ${eprom(project.eprom).size / 1024} KB`}><Icon name="chip" size={14} />{eprom(project.eprom).part}</span>
+        <span class="sbi" title={`EPROM: ${projectPart(project).size / 1024} KB`}><Icon name="chip" size={14} />{projectPart(project).part}</span>
         <span class={`grow ${ready ? 'ok' : 'bad'}`}>{ready ? '✓ ready to build' : `⚠ ${a.buildError}`}</span>
         <span class="ver" title="WebCPSkg version (quote this when reporting a problem)">WebCPSkg {VERSION_LABEL}</span>
       </footer>

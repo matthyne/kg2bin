@@ -69,3 +69,16 @@ export function chipNote(part: string | undefined, used: number): string {
   if (block === chip.size) return '';
   return `${zoneText(block / ZONE_SIZE).replace(' only', '')} repeated ${chip.size / block} times to fill the ${chip.part}`;
 }
+
+/** The part a project is built for. A 4-zone radio selects zones 3-4 with an address line a 2716 or 2732
+ *  doesn't have, so a 4-zone project uses at least a 2764 whatever smaller part is stored. */
+export function projectPart(p: { zones: number; eprom?: string }): EpromInfo {
+  const chip = eprom(p.eprom);
+  return p.zones === 4 && chip.size < IMG_SIZE ? eprom('2764') : chip;
+}
+
+/** Zones the chip file is built from: all 4 for a 4-zone project (zones 3-4 stay blank, never copies
+ *  of zones 1-2), otherwise the zones the channels use (repeated to fill the part). */
+export function chipZones(p: { zones: number }, chs: { bank: number }[]): number {
+  return p.zones === 4 ? 4 : zonesUsed(chs);
+}
