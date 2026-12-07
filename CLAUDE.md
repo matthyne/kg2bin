@@ -112,11 +112,13 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   image that doesn't repeat -> first 8 KB + problem "the 8 KB copies differ: showing the first". Radio from `detectXtl`
   unless given (`model`/`labels` = KM150 detection, below); undetectable -> radio null, no slots, problem "can't tell the radio type: choose it".
   `rows` = good slots only (txTone/name ''); corrupt slots stay in `slots` with `problem`. Bad size -> `RomError`.
-- `web/src/core/km150.ts` — Kyodo KM150 (2 m) images, READ ONLY (user's choice, Dec 2026), inferred from one 2732 image
-  (`web/test/fixtures/km150-2m80ch.bin`), not confirmed on a radio: bytes F0-FF (low nibble = data), TX half first then RX
-  (+21.6 MHz), step = 750 kHz / R, channels 1-40 = slots 1-40, 41-80 = slots 65-104, ASCII labels in the 2nd 2 KB.
-  `isKm150` (first 2 KB records all F0-FF and >=1 decodes), `km150Slots`, `km150Labels`. `readImage` (auto-detect only) returns
-  `model: 'km150'`, `labels`, `radio: 'kg107'` (load target), rows with spacing '' (Auto). Not in the Python CLI.
+- `web/src/core/km150.ts` — Key (Kyodo) KM150 (2 m) / KM450 (70 cm) 2732 images, READ ONLY (user's choice, Dec 2026). Format from
+  G6IGA's page https://www.superiorsignals.co.uk/keyradio.htm, verified on that site's `2m80ch.bin`, `km150125.bin`, `k4508070.bin`
+  (fixtures `web/test/fixtures/km150-2m80ch.bin`, `km150-125khz.bin`, `km450-80ch.bin`) against their .txt listings: bytes F0-FF
+  (low nibble = data), TX half first then RX (+21.6 MHz), 750 kHz ref (12 MHz/16), channels 1-40 = slots 1-40, 2nd bank (reverse
+  repeater, pin 19 = A10) at 0x400 = slots 65-104 -> channels 41-80 named `Bank 2 ch N`; 16-byte label lines (0xFF = space) in
+  the 2nd 2 KB. `isKm150`, `km150Slots`, `km150Labels`, `keyModel` (any Rx > 300 MHz -> km450). `readImage` (auto-detect only)
+  returns `model: 'km150'|'km450'`, `labels`, `radio` = load target (kg107 / saw999), rows with spacing '' (Auto). Not in the Python CLI.
 - `web/src/core/import.ts` — adapted from WebFPP: `parseTable`, `guessMapping` (CHIRP / RepeaterBook, RadioReference,
   kg2bin CSV, generic, headerless rx tx tone), `convert(table, start, mapping, {radio, zones, bank, firstChannel,
   useFileNumbers})` -> `ImportRow[]` (never throws; bad rows get `ok:false` + `reason`). **The one kg2bin CSV detector** is

@@ -77,7 +77,10 @@ from the list. The table shows every slot by zone with any problem (a corrupt re
 the kg2bin CSV (no names or tones: an image doesn't hold them). Load into editor replaces the project (after a confirm; Undo
 brings it back), sets the radio, and turns on 4 zones, with a message, if the image uses zones 3-4.
 
-Kyodo KM150 (2 m) images are read only (`core/km150.ts`, used by `readImage` when no radio is chosen): low nibble = data with
-the top nibble F, Tx half first then Rx (+21.6 MHz), step = 750 kHz / R (12.5 kHz at R = 60), channels 1-40 = slots 1-40 and
-41-80 = slots 65-104, text labels in the second 2 KB (shown). They load into a KG107 project with spacing on Auto. The layout
-comes from one 2732 image (`test/fixtures/km150-2m80ch.bin`) and is unconfirmed on a radio.
+Key (Kyodo) KM150 (2 m) and KM450 (70 cm) images are read only (`core/km150.ts`, used by `readImage` when no radio is chosen),
+following G6IGA's [Key Radio KM Series page](https://www.superiorsignals.co.uk/keyradio.htm): every byte F0-FF (low nibble =
+data), Tx half first then Rx (+21.6 MHz), reference 12 MHz / 16 = 750 kHz (12.5 kHz at R = 60), channels 1-40 = slots 1-40
+and the 2nd bank of 40 (reverse repeater, 2732 pin 19 = A10) at 0x400 = slots 65-104, shown as channels 41-80 named
+"Bank 2 ch N"; 16-byte text label lines (0xFF = space) in the second 2 KB are shown. KM150 loads into a KG107 project, KM450
+(channels above 300 MHz) into a Sawtron 999 project, spacing on Auto. Checked against three of that site's images and their
+channel listings (`test/fixtures/km150-*.bin`, `km450-80ch.bin`).

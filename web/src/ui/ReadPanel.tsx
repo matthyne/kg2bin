@@ -54,7 +54,7 @@ export function ReadPanel({ p, img, setImg, update, notify, goTo }: {
     if (p.rows.some((x) => !isBlank(x)) && !window.confirm('Replace the current project with this image? (Undo is available.)')) return;
     const z = zonesNeeded(r.rows);
     const radio = r.radio;
-    const from = r.model === 'km150' ? ' (KM150 image, now a KG107 project: check before building)' : '';
+    const from = r.model ? ` (${r.model.toUpperCase()} image, now a ${RADIOS[radio].label} project: check before building)` : '';
     update((q) => ({ ...q, radio, zones: z, rows: r.rows, name: safeName(base) }));
     let msg = `Loaded ${r.rows.length} channels from ${img.name}${from}`;
     if (z === 4) msg += '. Turned on 4 zones (non-standard: needs a radio modification) because the image uses zones 3-4';
@@ -73,7 +73,7 @@ export function ReadPanel({ p, img, setImg, update, notify, goTo }: {
             {r && (
               <dl>
                 <dt>Size</dt><dd>{r.size} bytes{r.mirrored ? ', all copies identical' : ''}</dd>
-                <dt>Radio</dt><dd>{r.model === 'km150' ? 'Kyodo KM150 (2 m, read only, detected)'
+                <dt>Radio</dt><dd>{r.model ? `Key ${r.model.toUpperCase()} (${r.model === 'km450' ? '70 cm' : '2 m'}, read only, detected)`
                   : r.radio ? `${RADIOS[r.radio].label}${radioSel ? '' : ' (detected)'}` : 'unknown'}</dd>
                 {r.labels.length > 0 && <><dt>Labels</dt><dd>{r.labels.join(' · ')}</dd></>}
                 <dt>Channels</dt><dd>{good}{bad ? `, ${bad} with problems` : ''}</dd>

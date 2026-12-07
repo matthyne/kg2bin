@@ -1,11 +1,13 @@
-// Kyodo KM150 (2 m) channel EPROM: READ ONLY. The layout is inferred from a single image
-// (test/fixtures/km150-2m80ch.bin, a 2732) and has not been checked against a radio:
-// - only the low 4 data bits are used; the top 4 are left at F (unprogrammed): F2 = nibble 2
+// Key (Kyodo) KM150 (2 m) and KM450 (70 cm) channel EPROMs (2732): READ ONLY. Format from G6IGA's
+// "Key Radio KM Series" page (https://www.superiorsignals.co.uk/keyradio.htm), checked against that
+// site's images and channel listings (test/fixtures/km150-*.bin, km450-80ch.bin):
+// - every byte starts with F: only the low 4 bits are data (F2 = nibble 2)
 // - 16-byte records like the KG107's (A(2) N(3) R(3), LS nibble first, D = N*64 + A), but the
 //   TX half comes FIRST and the RX half second; RX = D*step + 21.6 MHz, TX = D*step
-// - step = 750 kHz / R (R = 60 -> 12.5 kHz; the KG107 with the same R gives 25 kHz)
-// - channels 1-40 are slots 1-40, channels 41-80 are slots 65-104 (one address line picks the half)
-// - the second 2 KB holds the text labels (ASCII, 0xFF-padded), e.g. "KEY KM150", "2m 80CH'S"
+// - reference = 12 MHz TCXO / 16 = 750 kHz; step = 750 kHz / R (R = 60 -> 12.5 kHz)
+// - channels 1-40 are slots 1-40; the 2nd bank of 40 (pin 19 = A10 high: the reverse-repeater bank)
+//   starts at 0x400 = slot 65, shown here as channels 41-80
+// - the second 2 KB holds text labels: 16-byte lines, ASCII with 0xFF as a space (not used by the radio)
 import { decodeHalf, EMPTY, RECORD, RomError, RX_OFFSET_HZ, STEPS_HZ, type Slot } from './rom';
 
 export const KM150_XTL_HZ = 750_000;
@@ -58,15 +60,18 @@ export function km150Slots(data: Uint8Array): Slot[] {
   return slots.sort((x, y) => x.channel - y.channel);
 }
 
-/** The ASCII labels in the second 2 KB (runs of printable text), in order. */
+/** The text labels in the second 2 KB: one per 16-byte line, 0xFF read as a space, other bytes dropped. */
 export function km150Labels(data: Uint8Array): string[] {
   const out: string[] = [];
-  let cur = '';
-  for (const b of data.subarray(BLOCK, 2 * BLOCK)) {
-    if (b >= 0x20 && b < 0x7f) { cur += String.fromCharCode(b); continue; }
-    if (cur.trim()) out.push(cur.trim());
-    cur = '';
+  for (let a = BLOCK; a + 16 <= Math.min(data.length, 2 * BLOCK); a += 16) {
+    const t = Array.from(data.subarray(a, a + 16), (b) => (b >= 0x20 && b < 0x7f ? String.fromCharCode(b) : b === 0xff ? ' ' : ''))
+      .join('').replace(/\s+/g, ' ').trim();
+    if (/[A-Za-z0-9]/.test(t)) out.push(t);
   }
-  if (cur.trim()) out.push(cur.trim());
   return out;
+}
+
+/** KM450 when the channels are on UHF (it shares the KM150's coding), else KM150. */
+export function keyModel(slots: Slot[]): 'km150' | 'km450' {
+  return slots.some((s) => !s.problem && s.rxHz! > 300_000_000) ? 'km450' : 'km150';
 }

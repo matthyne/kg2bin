@@ -1,6 +1,6 @@
 // Read an EPROM image (2, 4, 8, 16, 32 or 64 KB) into Slots and grid Rows.
 import { EPROMS } from './eprom';
-import { isKm150, km150Labels, km150Slots } from './km150';
+import { isKm150, keyModel, km150Labels, km150Slots } from './km150';
 import { blankRow, type Row } from './project';
 import {
   EMPTY, RADIOS, ROM_SIZE, RomError, detectXtl, fmtKHz, fmtMHz, readRom,
@@ -8,9 +8,9 @@ import {
 } from './rom';
 
 export interface ReadResult {
-  radio: RadioId | null;     // for a KM150 image: kg107, the radio its channels load into
-  model: 'km150' | null;     // set when the image is another radio's layout (read only)
-  labels: string[];          // text found in the image (KM150 labels)
+  radio: RadioId | null;     // for a Key KM image: the radio its channels load into (KM150 -> kg107, KM450 -> saw999)
+  model: 'km150' | 'km450' | null;   // set when the image is a Key KM radio's layout (read only)
+  labels: string[];          // text found in the image (KM labels)
   xtlHz: number | null;
   size: number;
   mirrored: boolean;
@@ -41,14 +41,17 @@ export function readImage(data: Uint8Array, radio?: RadioId): ReadResult {
   if (period === undefined) problems.push('the 8 KB copies differ: showing the first');
 
   if (!radio && isKm150(img)) {
-    // Another Kyodo model, read only: its channels load into a KG107 project (also 2 m VHF).
+    // A Key KM150 / KM450, read only: its channels load into the KG107 (VHF) or Sawtron 999 (UHF).
     const slots = km150Slots(img);
-    problems.push('Kyodo KM150 image (read only; layout worked out from one image, not checked on a radio). '
-      + 'Load into editor puts its channels in a KG107 project, with spacing on Auto');
+    const model = keyModel(slots);
+    const into: RadioId = model === 'km450' ? 'saw999' : 'kg107';
+    problems.push(`Key ${model.toUpperCase()} image (read only). Load into editor puts its channels in a ${RADIOS[into].label} `
+      + 'project with spacing on Auto; its 2nd bank of 40 (reverse repeater) becomes channels 41-80');
     const rows = slots.filter((s) => !s.problem).map((s): Row => ({
       ...blankRow(), bank: '0', channel: String(s.channel), rx: fmtMHz(s.rxHz!), tx: fmtMHz(s.txHz!),
+      name: s.channel > 40 ? `Bank 2 ch ${s.channel - 40}` : '',
     }));
-    return { radio: 'kg107', model: 'km150', labels: km150Labels(img), xtlHz: null, size: data.length, mirrored, slots, rows, problems };
+    return { radio: into, model, labels: km150Labels(img), xtlHz: null, size: data.length, mirrored, slots, rows, problems };
   }
 
   const xtlHz = radio ? RADIOS[radio].xtlHz : detectXtl(img);

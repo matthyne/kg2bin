@@ -23,7 +23,7 @@ Nothing is uploaded; everything runs in the page.
   fill the chip). The Build tab and the file name show the radio:
   `<job>-kg107.bin` or `<job>-saw999.bin` (and `<job>-kg107.cbn` for tones)
 - Print a one-page channel cheat sheet (PDF, A4 or A5) to keep with the radio
-- Read a `.bin` back into a channel list (also Kyodo KM150 2 m images, read only, in the web app)
+- Read a `.bin` back into a channel list (also Key KM150 2 m / KM450 70 cm images, read only, in the web app)
 - Open or import kg2bin CSV, CHIRP, RepeaterBook, RadioReference, spreadsheet text, and WebFPP / FM900 files
 - Save a project file, export the kg2bin CSV, undo and redo
 - Output is byte for byte what `kg2bin write` makes

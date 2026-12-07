@@ -115,10 +115,12 @@ export function HelpPanel() {
           <li>The radio type is detected from the image. Choose it yourself if it can't tell.</li>
           <li>A slot whose Rx and Tx dividers differ, or that is otherwise damaged, is flagged and not loaded.</li>
           <li>A ROM holds no names or tones, so a loaded image has none.</li>
-          <li>Kyodo KM150 (2 m) images are recognised and can be read, not built. Their bytes use only the low 4 bits (the top
-            4 are F), the Tx half comes first, the step is 12.5 kHz for the divider that gives the KG107 25 kHz, and channels
-            41-80 sit at slots 65-104. The labels in the second 2 KB are shown. Load into editor puts the channels in a KG107
-            project with spacing on Auto. This layout was worked out from one image and has not been checked on a radio.</li>
+          <li>Key (Kyodo) KM150 (2 m) and KM450 (70 cm) images are recognised and can be read, not built. Every byte starts with F
+            (only the low 4 bits are data), the Tx half comes first, the reference is 750 kHz (12 MHz / 16), and the second bank
+            of 40 (the reverse-repeater bank, switched by pin 19 of the 2732) starts at slot 65. It is shown as channels 41-80,
+            named "Bank 2 ch N". The text labels in the image are shown. Load into editor puts the channels in a KG107 (KM150)
+            or Sawtron 999 (KM450) project with spacing on Auto. Format from G6IGA's Key Radio KM Series page
+            (superiorsignals.co.uk/keyradio.htm).</li>
         </ul>
 
         <h3>Saving</h3>
