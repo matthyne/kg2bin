@@ -110,8 +110,13 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
 - `web/src/core/readimg.ts` — `readImage(data, radio?)`: any `EPROMS` size (2/4/8/16/32/64 KB). Reads the smallest repeating
   block (2 KB = zone 1, 4 KB = zones 1-2, else 8 KB; padded to 8 KB with 0xFF); `mirrored` if that block repeats; a >8 KB
   image that doesn't repeat -> first 8 KB + problem "the 8 KB copies differ: showing the first". Radio from `detectXtl`
-  unless given; undetectable -> radio null, no slots, problem "can't tell the radio type: choose it".
+  unless given (`model`/`labels` = KM150 detection, below); undetectable -> radio null, no slots, problem "can't tell the radio type: choose it".
   `rows` = good slots only (txTone/name ''); corrupt slots stay in `slots` with `problem`. Bad size -> `RomError`.
+- `web/src/core/km150.ts` — Kyodo KM150 (2 m) images, READ ONLY (user's choice, Dec 2026), inferred from one 2732 image
+  (`web/test/fixtures/km150-2m80ch.bin`), not confirmed on a radio: bytes F0-FF (low nibble = data), TX half first then RX
+  (+21.6 MHz), step = 750 kHz / R, channels 1-40 = slots 1-40, 41-80 = slots 65-104, ASCII labels in the 2nd 2 KB.
+  `isKm150` (first 2 KB records all F0-FF and >=1 decodes), `km150Slots`, `km150Labels`. `readImage` (auto-detect only) returns
+  `model: 'km150'`, `labels`, `radio: 'kg107'` (load target), rows with spacing '' (Auto). Not in the Python CLI.
 - `web/src/core/import.ts` — adapted from WebFPP: `parseTable`, `guessMapping` (CHIRP / RepeaterBook, RadioReference,
   kg2bin CSV, generic, headerless rx tx tone), `convert(table, start, mapping, {radio, zones, bank, firstChannel,
   useFileNumbers})` -> `ImportRow[]` (never throws; bad rows get `ok:false` + `reason`). **The one kg2bin CSV detector** is

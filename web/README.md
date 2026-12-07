@@ -76,3 +76,8 @@ Open or drop a `.bin` (2, 4, 8, 16, 32 or 64 KB; repeated copies are read once).
 from the list. The table shows every slot by zone with any problem (a corrupt record is flagged and left out). Download CSV gives
 the kg2bin CSV (no names or tones: an image doesn't hold them). Load into editor replaces the project (after a confirm; Undo
 brings it back), sets the radio, and turns on 4 zones, with a message, if the image uses zones 3-4.
+
+Kyodo KM150 (2 m) images are read only (`core/km150.ts`, used by `readImage` when no radio is chosen): low nibble = data with
+the top nibble F, Tx half first then Rx (+21.6 MHz), step = 750 kHz / R (12.5 kHz at R = 60), channels 1-40 = slots 1-40 and
+41-80 = slots 65-104, text labels in the second 2 KB (shown). They load into a KG107 project with spacing on Auto. The layout
+comes from one 2732 image (`test/fixtures/km150-2m80ch.bin`) and is unconfirmed on a radio.

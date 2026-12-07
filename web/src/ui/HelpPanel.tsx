@@ -115,6 +115,10 @@ export function HelpPanel() {
           <li>The radio type is detected from the image. Choose it yourself if it can't tell.</li>
           <li>A slot whose Rx and Tx dividers differ, or that is otherwise damaged, is flagged and not loaded.</li>
           <li>A ROM holds no names or tones, so a loaded image has none.</li>
+          <li>Kyodo KM150 (2 m) images are recognised and can be read, not built. Their bytes use only the low 4 bits (the top
+            4 are F), the Tx half comes first, the step is 12.5 kHz for the divider that gives the KG107 25 kHz, and channels
+            41-80 sit at slots 65-104. The labels in the second 2 KB are shown. Load into editor puts the channels in a KG107
+            project with spacing on Auto. This layout was worked out from one image and has not been checked on a radio.</li>
         </ul>
 
         <h3>Saving</h3>
