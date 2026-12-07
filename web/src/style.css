@@ -417,3 +417,5 @@ pre.dump { overflow: auto; max-height: 70vh; font-size: 12px; margin: 0; backgro
 /* build / read tabs */
 .errlist { margin: 8px 0 0; padding-left: 18px; }
 .errlist li { margin: 4px 0; }
+
+button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }

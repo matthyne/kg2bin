@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { analyze } from '../core/analyze';
-import { formatKgCsv } from '../core/csv';
+import { formatKgCsv, parseKgCsv } from '../core/csv';
+import { isFppProject, rowsFromChl, rowsFromFppProject } from '../core/fpp';
 import { eprom } from '../core/eprom';
-import { Project, isBlank, loadProjectJson, newProject } from '../core/project';
+import { Project, Row, isBlank, loadProjectJson, newProject } from '../core/project';
 import { VERSION_LABEL } from '../version';
 import { History } from './history';
 import { BuildPanel } from './BuildPanel';
 import { ReadPanel, type ReadFile } from './ReadPanel';
+import { ImportDialog, type ImportSource } from './ImportDialog';
+import { applyImport, isKgCsv, pickOpen } from './openfile';
+import { baseName } from './readview';
 import { ChannelsPanel } from './ChannelsPanel';
 import { RADIO_LABELS, RadioPanel } from './RadioPanel';
 import { download, loadSaved, pickFiles, readBytes, safeName, save } from './files';
@@ -34,6 +38,7 @@ export function App() {
   const [drag, setDrag] = useState(false);
   const [img, setImg] = useState<ReadFile | null>(null);   // the image on the Read tab
   const [focus, setFocus] = useState<{ row: number; n: number } | null>(null);   // Channels row to scroll to
+  const [importSrc, setImportSrc] = useState<ImportSource | null>(null);   // the Import dialog, when open
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const lastPush = useRef(0);
 
@@ -82,31 +87,69 @@ export function App() {
   const a = useMemo(() => analyze(project), [project]);
   const notify = (msg: string, err = false) => setToast({ msg, err });
   const fail = (e: unknown) => notify(e instanceof Error ? e.message : String(e), true);
+  const nch = a.channels.length;
   const hasWork = project.rows.some((r) => !isBlank(r));
+
+  const confirmReplace = () => !hasWork || window.confirm('Replace the current project? (Undo is available.)');
 
   async function openFiles(files: File[]) {
     try {
-      const bin = files.find((f) => /\.(bin|rom|eprom)$/i.test(f.name));
-      if (bin) {
-        setImg({ name: bin.name, data: await readBytes(bin) });
+      const pick = pickOpen(files);
+      if (!pick) return;
+      const f = files[pick.index];
+      if (pick.kind === 'bin') {
+        setImg({ name: f.name, data: await readBytes(f) });
         setTab('read');
-        return;
+      } else if (pick.kind === 'chl') {
+        const data = await readBytes(f);   // a .JOB dropped with it holds no channels and is ignored
+        setImportSrc({ kind: 'rows', name: f.name, build: (o) => rowsFromChl(data, o) });
+      } else if (pick.kind === 'json') {
+        const text = await f.text();
+        let obj: unknown = null;
+        try { obj = JSON.parse(text); } catch { /* loadProjectJson reports it */ }
+        if (isFppProject(obj)) {
+          setImportSrc({ kind: 'rows', name: f.name, build: (o) => rowsFromFppProject(obj, o) });
+        } else {
+          if (!confirmReplace()) return;
+          replace(loadProjectJson(text));
+          notify(`Opened ${f.name}`);
+        }
+      } else if (pick.kind === 'table') {
+        const text = await f.text();
+        if (isKgCsv(text)) {
+          const rows = parseKgCsv(text);
+          if (!confirmReplace()) return;
+          const r = applyImport(hist.current.current, rows, 'replace', safeName(baseName(f.name)));
+          replace(r.project);
+          notify(`Opened ${f.name}: ${rows.length} rows` + (r.zonesTurnedOn ? '. Turned on 4 zones (non-standard: needs a radio modification) because the file uses zones 3-4' : ''));
+          setTab('channels');
+        } else {
+          setImportSrc({ kind: 'table', name: f.name, text });
+        }
+      } else if (pick.kind === 'job') {
+        notify('A .JOB file has no channels: open the .CHL file too (or instead)', true);
+      } else {
+        notify('Unrecognised file type: use a .json project, a .csv list, a .CHL file or a .bin image', true);
       }
-      const json = files.find((f) => /\.json$/i.test(f.name));
-      if (!json) {
-        if (files.length) notify('Unrecognised file type: use a .json project or a .bin image', true);
-        return;
-      }
-      if (hasWork && !window.confirm('Replace the current project? (Undo is available.)')) return;
-      replace(loadProjectJson(await json.text()));
-      notify(`Opened ${json.name}`);
     } catch (e) {
       fail(e);
     }
   }
-  const saveJson = () =>
-    download(`${safeName(project.name)}.webcpskg.json`, JSON.stringify(project, null, 1), 'application/json');
+  const finishImport = (rows: Row[], mode: 'append' | 'replace', name: string, skipped: number) => {
+    if (mode === 'replace' && !confirmReplace()) return;
+    const r = applyImport(hist.current.current, rows, mode, name === 'pasted text' ? undefined : safeName(baseName(name)));
+    update(() => r.project);   // never coalesced: one undo step
+    setImportSrc(null);
+    setTab('channels');
+    notify(`Imported ${rows.length} rows (${skipped} skipped)` +
+      (r.zonesTurnedOn ? '. Turned on 4 zones (non-standard: needs a radio modification) because rows use zones 3-4' : ''));
+  };
+  const saveJson = () => download(`${safeName(project.name)}.json`, JSON.stringify(project, null, 1), 'application/json');
+  const exportBlock = a.errorCount > 0
+    ? `Export is off: ${a.errorCount} row${a.errorCount === 1 ? ' has' : 's have'} an error. Fix ${a.errorCount === 1 ? 'it' : 'them'} on the Channels tab first.`
+    : nch === 0 ? 'Export is off: there are no channels yet.' : '';
   const exportCsv = () => {
+    if (exportBlock) { notify(exportBlock, true); return; }
     download(`${safeName(project.name)}.csv`, formatKgCsv(a.channels), 'text/csv');
     notify(`Saved ${safeName(project.name)}.csv`);
   };
@@ -122,7 +165,6 @@ export function App() {
     setTab('channels');
   };
 
-  const nch = a.channels.length;
   const ready = a.image !== null;
 
   return (
@@ -139,11 +181,12 @@ export function App() {
         <div class="file-actions">
           <button class="icon tip" onClick={newProj} data-tip="New project" aria-label="New project">
             <Icon name="new" /></button>
-          <button class="icon tip" onClick={async () => openFiles(await pickFiles('.json', false))}
-            data-tip="Open a project (.json). You can also drop a file on the page." aria-label="Open"><Icon name="open" /></button>
+          <button class="icon tip" onClick={async () => openFiles(await pickFiles('.json,.csv,.txt,.bin,.chl,.job,.JSON,.CSV,.BIN,.CHL,.JOB', true))}
+            data-tip="Open a project (.json), a channel list (.csv), a WebFPP project (.json), an FM900 .CHL file or an EPROM image (.bin). You can also drop files on the page." aria-label="Open"><Icon name="open" /></button>
           <button class="icon tip" onClick={saveJson} data-tip="Save the whole project as a .json file" aria-label="Save project">
             <Icon name="save" /></button>
-          <button class="icon tip" onClick={exportCsv} data-tip="Export the valid channels as a kg2bin CSV" aria-label="Export CSV">
+          <button class="icon tip" onClick={exportCsv} aria-disabled={exportBlock ? 'true' : undefined}
+            data-tip={exportBlock || 'Export the channels as a kg2bin CSV'} aria-label={exportBlock ? `Export CSV (${exportBlock})` : 'Export CSV'}>
             <Icon name="export" /></button>
           <span class="sep" />
           <button class="icon tip" onClick={doUndo} disabled={!hist.current.canUndo()} data-tip="Undo (Ctrl+Z)" aria-label="Undo"><Icon name="undo" /></button>
@@ -186,7 +229,11 @@ export function App() {
       </footer>
 
       {toast && <div class={`toast ${toast.err ? 'err' : ''}`} role="status" onClick={() => setToast(null)}>{toast.msg}</div>}
-      {drag && <div class="dropzone">Drop a .json project or a .bin image</div>}
+      {drag && <div class="dropzone">Drop a project (.json), channel list (.csv), .CHL file or .bin image</div>}
+      {importSrc && (
+        <ImportDialog radio={project.radio} zones={project.zones} existing={project.rows.filter((r) => !isBlank(r)).length}
+          initial={importSrc} close={() => setImportSrc(null)} apply={finishImport} />
+      )}
     </div>
   );
 }

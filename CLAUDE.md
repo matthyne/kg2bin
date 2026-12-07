@@ -125,8 +125,8 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   (dropped if not in the KG107 table); flags/power/scan dropped; spacing from `bestStep`; bank/channel from num (99 per bank).
 - `web/test/fixtures/` — `2m-sydney.json` (WebFPP project), `80CHCB.CHL`/`.JOB` (FM900 files).
 - `web/src/core/eprom.ts` — copy of WebFPP's EPROM part table (2764/27128/27256/27512, image mirrored).
-- `web/src/ui/` — app shell + Channels, Build and Read tabs (v0.9.0): `App.tsx` (top bar, tabs Radio/Channels/Build/Read/Help, status bar,
-  undo/redo, autosave, drag-drop `.json`; Help is a "coming soon" placeholder until task 11-12; Build tab
+- `web/src/ui/` — app shell + Channels, Build and Read tabs + Open/Import (v0.10.0): `App.tsx` (top bar, tabs Radio/Channels/Build/Read/Help, status bar,
+  undo/redo, autosave, drag-drop / Open of every file kind (see below); Help is a "coming soon" placeholder until task 11-12; Build tab
   button shows READY/NOT READY with hover = `analysis.buildError`), `RadioPanel.tsx` (job name <= 32, radio, 4-zone checkbox,
   example loader that confirms before replacing a non-blank project), `history.ts` (DOM-free `History<T>` undo stack, limit 100;
   `App.update(fn, {coalesce: true})` merges typing within 800 ms into one undo step; every other update, including selects, structural edits and example load, is its own step and resets the timer), `files.ts` (download/pick, `loadSaved` -> `{project, error?}` falls back to `newProject()`
@@ -146,6 +146,15 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   row spacing, else 25 kHz on kg107 / 12.5 kHz on saw999; Rx on the 21.6 MHz-offset grid, Tx on the plain grid) / insert / duplicate
   (next free channel) / delete; zone filter; Fill and Paste dialogs; a spreadsheet paste into any cell fills rows from there) and
   `grid.ts` (DOM-free `sortRows`, `fillRows`, `pasteRows` (optional `targets` = visible row indices so a paste under a zone filter never touches hidden rows); `test/grid.test.ts`).
+- Open / Import / Save / Export (v0.10.0): `ui/openfile.ts` (DOM-free: `pickOpen` chooses .bin > .chl > .json > .csv/.txt/.tsv > .job, `isKgCsv`,
+  `applyImport(p, rows, 'replace'|'append', name?)` -> `{project, zonesTurnedOn}`; `test/openfile.test.ts`). `App.openFiles`: `.bin` -> Read tab;
+  `.json` -> WebFPP project (`isFppProject`) goes to the Import dialog, else `loadProjectJson` (confirm if there is work); `.chl` (a `.job` is ignored)
+  -> Import dialog; `.csv`/`.txt` with `bank,channel,rx_freq` header -> `parseKgCsv` straight in (replace, confirm), else Import dialog. `ImportDialog.tsx`
+  (source `table` = column mapping, bank/zone, first channel, use file numbers; source `rows` = WebFPP/CHL, no mapping, with the FM900 note `FPP_NOTE`;
+  every row listed with its reason, per-row include, rows with `!ok` or no channel can't be ticked; Replace all / Append N; one undo step; 4 zones
+  turned on + notice if banks 2-3 used; toast `Imported N rows (M skipped)`). Save = `<job>.json`; Export = `<job>.csv` (`formatKgCsv(analysis.channels)`),
+  the button is `aria-disabled` (not `disabled`, so the reason shows in its tip and as a toast on click) while any row has an error or there are no channels.
+  Checked in Playwright: 2m-sydney.json -> 50 rows, no errors; UHF CB example export through `kg2bin write` is `cmp`-identical to `data/uhfcb-80ch.csv` through `kg2bin write`, and the export re-opens to the same 144 rows.
 - `web/test/rom.test.ts` — golden ROMs, round trip over `roms/` and `master-roms/`, and a cross-check
   against `python3 -m kg2bin read` (cwd = repo root, via the `kg2bin` symlink).
 - `web/scripts/gen-examples.mjs` — embeds the raw CSV text of `data/{uhfcb-80ch,vhfmarine,vhf2m-vk2}.csv`

@@ -29,6 +29,16 @@ import, exact Hz, 99 channels per bank overflowing into the next) and `fpp.ts` (
 project autosaves to `localStorage` (`webcpskg:project`; the theme is `webcpskg:theme`). A saved project that can't be read
 is replaced by a new one with a message.
 
+## Open, import, save, export
+
+Open (button or drop, several files at once): `.json` is a WebCPSkg project, or a WebFPP project (goes to the Import dialog); `.bin` opens the
+Read tab; `.CHL` (a `.JOB` next to it is ignored: it holds no channels) goes to the Import dialog; a `.csv` / `.txt` with `bank`, `channel`
+and `rx_freq` columns is a kg2bin CSV and replaces the project directly; any other table (CHIRP, RepeaterBook, RadioReference, a
+spreadsheet) goes to the Import dialog. The dialog lists every row with the reason it was flagged or skipped (off the channel grid, not
+FM, unknown CTCSS code, needs the 4-zone option...), lets you map the columns, pick the zone and first channel or use the file's channel numbers, untick rows, and
+Replace or Append. WebFPP / .CHL imports say that FM900 scan, power, keys and firmware settings were not imported. Importing is one Undo
+step. Save writes `<job>.json`; Export writes `<job>.csv` and is greyed out (hover or click for why) while any row has an error.
+
 ## Channels tab
 
 One row per channel: zone (shown from 1; the CSV and project file number banks from 0), channel 1-99, Rx and Tx MHz (blank Tx =
