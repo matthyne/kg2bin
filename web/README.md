@@ -1,7 +1,8 @@
 # WebCPSkg
 
 Browser CPS for Kyodo KG107 / Sawtron 999 channel EPROMs, built like WebFPP. No backend, no network
-calls; everything runs in the page.
+calls; everything runs in the page. Live at <https://matthyne.github.io/kg2bin/> (deployed from
+`master` by `.github/workflows/pages.yml`).
 
 ```bash
 cd web

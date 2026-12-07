@@ -15,8 +15,8 @@ The binary format is documented in [docs/ROM-FORMAT.md](docs/ROM-FORMAT.md).
 
 ## WebCPSkg (browser app)
 
-**WebCPSkg** is a channel editor for these radios that runs in a web page: <https://matthyne.github.io/kg2bin/>
-(live once the branch is merged and GitHub Pages is switched on). Nothing is uploaded; everything runs in the page.
+**WebCPSkg** is a channel editor for these radios that runs in a web page: <https://matthyne.github.io/kg2bin/>.
+Nothing is uploaded; everything runs in the page.
 
 - Edit channels in a grid (zone, channel, Rx, Tx, spacing, tone, name), with per-row error messages
 - Build and download the `.bin` for a 2764, 27128, 27256 or 27512. The Build tab and the file name show the radio:

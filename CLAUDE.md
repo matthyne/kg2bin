@@ -174,7 +174,7 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   The CTCSS section has `id="help-ctcss"`; Build's "About CTCSS" button switches tab then scrolls to it (50 ms timeout). Keep the text in step with behaviour.
 - `.github/workflows/pages.yml` — on push to `master` (paths web/, data/, roms/, master-roms/, kg2bin-v2/, tests/, the workflow) or manual: Python 3.12
   `python3 -m unittest -v` at the root, then in `web/` `npm ci`, `npm test`, `npm run build`, upload `web/dist`, deploy with `actions/deploy-pages`.
-  Needs Settings -> Pages -> Source: GitHub Actions (the owner's setting). Site: https://matthyne.github.io/kg2bin/.
+  Pages is on (Source: GitHub Actions, since 2026-12-07). Site: https://matthyne.github.io/kg2bin/.
 - `web/test/rom.test.ts` — golden ROMs, round trip over `roms/` and `master-roms/`, and a cross-check
   against `python3 -m kg2bin read` (cwd = repo root, via the `kg2bin` symlink).
 - `web/scripts/gen-examples.mjs` — embeds the raw CSV text of `data/{uhfcb-80ch,vhfmarine,vhf2m-vk2}.csv`
