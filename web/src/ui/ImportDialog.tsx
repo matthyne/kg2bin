@@ -46,12 +46,13 @@ export function ImportDialog({ radio, zones, existing, initial, close, apply }: 
   }, [src, table, start, mapping, radio, zones, bank, firstChannel, useFileNumbers]);
   useEffect(() => setInclude(rows.map((r) => r.include)), [rows]);
 
-  const importable = (r: ImportRow) => r.ok && r.row.channel !== '';
+  const isRows = src?.kind === 'rows';
+  const isKg = !isRows && mapping?.format === KG_FORMAT;   // rows verbatim: no mapping or numbering options
+  // a kg2bin CSV row goes in as it is (like Open), even with a blank channel: the grid then shows its error
+  const importable = (r: ImportRow) => r.ok && (isKg || r.row.channel !== '');
   const chosen = rows.filter((r, i) => importable(r) && include[i]);
   const notImportable = rows.filter((r) => !importable(r)).length;
   const skipped = rows.length - chosen.length;
-  const isRows = src?.kind === 'rows';
-  const isKg = !isRows && mapping?.format === KG_FORMAT;   // rows verbatim: no mapping or numbering options
 
   const openFile = async () => {
     const [f] = await pickFiles('.csv,.txt,.tsv,text/csv,text/plain', false);

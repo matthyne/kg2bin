@@ -17,7 +17,7 @@ export function HelpPanel() {
             spreadsheet paste for lists, and <i>Open</i> / drop a file to import. A spreadsheet paste into a cell starts at
             that cell's column (a column of Rx values pasted into Rx fills Rx); the Paste dialog starts at Zone. With a zone
             filter on, Paste and Fill only change the rows shown.</li>
-          <li><b>Build</b>: check the radio it shows, and when it says READY pick the EPROM part and download the
+          <li><b>Build</b>: check the radio it shows, and when it says READY pick the EPROM part and download the{' '}
             <code>.bin</code>. The file name says which radio it is for: <code>&lt;job&gt;-kg107.bin</code> or{' '}
             <code>&lt;job&gt;-saw999.bin</code> (and <code>&lt;job&gt;-kg107.cbn</code> for tones).</li>
           <li><b>Read</b>: open an image (a <code>.bin</code> dumped from a radio) to see its channels, then download a CSV
