@@ -5,9 +5,11 @@ import { eprom } from '../core/eprom';
 import { Project, isBlank, loadProjectJson, newProject } from '../core/project';
 import { VERSION_LABEL } from '../version';
 import { History } from './history';
+import { BuildPanel } from './BuildPanel';
+import { ReadPanel, type ReadFile } from './ReadPanel';
 import { ChannelsPanel } from './ChannelsPanel';
 import { RADIO_LABELS, RadioPanel } from './RadioPanel';
-import { download, loadSaved, pickFiles, safeName, save } from './files';
+import { download, loadSaved, pickFiles, readBytes, safeName, save } from './files';
 import { Icon } from './icons';
 import { THEMES, Theme, applyTheme, loadTheme } from './theme';
 
@@ -30,6 +32,8 @@ export function App() {
   const [toast, setToast] = useState<{ msg: string; err?: boolean } | null>(
     initial.error ? { msg: initial.error, err: true } : null);
   const [drag, setDrag] = useState(false);
+  const [img, setImg] = useState<ReadFile | null>(null);   // the image on the Read tab
+  const [focus, setFocus] = useState<{ row: number; n: number } | null>(null);   // Channels row to scroll to
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const lastPush = useRef(0);
 
@@ -82,9 +86,15 @@ export function App() {
 
   async function openFiles(files: File[]) {
     try {
+      const bin = files.find((f) => /\.(bin|rom|eprom)$/i.test(f.name));
+      if (bin) {
+        setImg({ name: bin.name, data: await readBytes(bin) });
+        setTab('read');
+        return;
+      }
       const json = files.find((f) => /\.json$/i.test(f.name));
       if (!json) {
-        if (files.length) notify('Unrecognised file type: use a .json project', true);
+        if (files.length) notify('Unrecognised file type: use a .json project or a .bin image', true);
         return;
       }
       if (hasWork && !window.confirm('Replace the current project? (Undo is available.)')) return;
@@ -105,6 +115,11 @@ export function App() {
       replace(newProject());
       setTab('radio');
     }
+  };
+
+  const goToRow = (row: number) => {
+    setFocus({ row, n: (focus?.n ?? 0) + 1 });
+    setTab('channels');
   };
 
   const nch = a.channels.length;
@@ -154,8 +169,10 @@ export function App() {
 
       <main class="main">
         {tab === 'radio' && <RadioPanel p={project} a={a} update={update} />}
-        {tab === 'channels' && <ChannelsPanel p={project} a={a} update={update} notify={notify} />}
-        {tab !== 'radio' && tab !== 'channels' && <div class="panel"><section class="card"><h2>{TABS.find(([id]) => id === tab)![1]}</h2><p class="hint">Coming soon.</p></section></div>}
+        {tab === 'channels' && <ChannelsPanel p={project} a={a} update={update} notify={notify} focus={focus} />}
+        {tab === 'build' && <BuildPanel p={project} a={a} update={update} notify={notify} goTo={setTab} goToRow={goToRow} />}
+        {tab === 'read' && <ReadPanel p={project} img={img} setImg={setImg} update={update} notify={notify} goTo={setTab} />}
+        {tab === 'help' && <div class="panel"><section class="card"><h2>{TABS.find(([id]) => id === tab)![1]}</h2><p class="hint">Coming soon.</p></section></div>}
       </main>
 
       <footer class="statusbar">
@@ -169,7 +186,7 @@ export function App() {
       </footer>
 
       {toast && <div class={`toast ${toast.err ? 'err' : ''}`} role="status" onClick={() => setToast(null)}>{toast.msg}</div>}
-      {drag && <div class="dropzone">Drop a .json project</div>}
+      {drag && <div class="dropzone">Drop a .json project or a .bin image</div>}
     </div>
   );
 }

@@ -1,0 +1,68 @@
+import type { Analysis } from '../core/analyze';
+import { EPROMS, eprom, expandImage, type EpromPart } from '../core/eprom';
+import type { Project } from '../core/project';
+import type { Tab, Update } from './App';
+import { download, safeName } from './files';
+
+const zoneLabel = (bank: string) => (/^\d+$/.test(bank.trim()) ? String(Number(bank) + 1) : bank.trim());
+
+export function BuildPanel({ p, a, update, notify, goTo, goToRow }: {
+  p: Project; a: Analysis; update: Update; notify: (m: string, e?: boolean) => void;
+  goTo: (t: Tab) => void; goToRow: (row: number) => void;
+}) {
+  const chip = eprom(p.eprom);
+  const job = safeName(p.name);
+  const bad = a.rows.map((r, i) => ({ i, err: r.error })).filter((x) => x.err);
+
+  if (!a.image) {
+    return (
+      <div class="panel build">
+        <section class="card wide">
+          <h2>Build EPROM image</h2>
+          <p class="msg bad">Not ready: {a.buildError}.</p>
+          {bad.length > 0 && (
+            <ul class="errlist">
+              {bad.map(({ i, err }) => (
+                <li><button class="linkish" onClick={() => goToRow(i)} title="Go to this row on the Channels tab">
+                  Row {i + 1}</button> (zone {zoneLabel(p.rows[i].bank) || '?'}, ch {p.rows[i].channel.trim() || '?'}): {err}</li>
+              ))}
+            </ul>
+          )}
+          {bad.length === 0 && <p class="hint">Add channels on the Channels tab.</p>}
+        </section>
+      </div>
+    );
+  }
+
+  const bin = `${job}.bin`;
+  const cbn = `${job}.cbn`;
+  return (
+    <div class="panel build">
+      <section class="card wide">
+        <h2>Build EPROM image</h2>
+        <p class="msg info">Ready: {a.channels.length} channel{a.channels.length === 1 ? '' : 's'}.</p>
+        <label class="field">
+          <span class="lab">EPROM</span>
+          <select value={chip.part} onChange={(e) => {
+            const v = (e.target as HTMLSelectElement).value as EpromPart;
+            update((q) => ({ ...q, eprom: v === '2764' ? undefined : v }));
+          }}>
+            {EPROMS.map((e) => <option value={e.part}>{e.part} ({e.size / 1024} KB)</option>)}
+          </select>
+        </label>
+        <div class="actions left">
+          <button class="primary" onClick={() => { download(bin, expandImage(a.image!, chip.part)); notify(`Saved ${bin} (${chip.part})`); }}>
+            Download .BIN</button>
+          {a.cbn && (
+            <button onClick={() => { download(cbn, a.cbn!); notify(`Saved ${cbn}`); }}>Download .CBN</button>
+          )}
+        </div>
+        <p class="hint">{bin}: {chip.size} bytes. minipro part: <code>{chip.minipro}</code></p>
+        {a.cbn && (
+          <p class="hint">{cbn} holds the Tx tones for UNIPROG3. Experimental: checked against UNIPROG3, not yet on a radio.{' '}
+            <button class="linkish" onClick={() => goTo('help')}>About CTCSS</button></p>
+        )}
+      </section>
+    </div>
+  );
+}

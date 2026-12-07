@@ -25,8 +25,7 @@ import, exact Hz, 99 channels per bank overflowing into the next) and `fpp.ts` (
 
 ## App shell
 
-`src/ui/App.tsx`: top bar (New / Open / Save / Export CSV / Undo / Redo / theme), tabs, status bar. The Radio tab
-(job name, radio, 4-zone option, example list) and the Channels tab are built; Build, Read and Help are placeholders. The
+`src/ui/App.tsx`: top bar (New / Open / Save / Export CSV / Undo / Redo / theme), tabs, status bar. The Radio, Channels, Build and Read tabs are built; Help is a placeholder. The
 project autosaves to `localStorage` (`webcpskg:project`; the theme is `webcpskg:theme`). A saved project that can't be read
 is replaced by a new one with a message.
 
@@ -38,3 +37,17 @@ Each row shows its own problem. A row whose frequency is off the channel grid ge
 Row buttons: insert below, duplicate (takes the next free channel number), delete. Toolbar: add, Fill (a run of channels at a
 fixed step, like UNIPROG3's Sequence), Paste (tab-separated rows from a spreadsheet; pasting into a cell works too), Sort, and a
 zone filter. Typing merges into one undo step; every other edit is a separate undo step.
+
+## Build tab
+
+Not ready: lists each row with a problem; click one to jump to it on the Channels tab. Ready: pick the EPROM (2764, 27128, 27256,
+27512; the 8 KB image is repeated to fill it), then Download .BIN (`<job>.bin`). The `minipro` part name is shown. A KG107 job
+with Tx tones on zone 1 also offers Download .CBN (`<job>.cbn`) for UNIPROG3; it is experimental (checked against UNIPROG3, not
+yet on a radio). The Sawtron 999 has no CTCSS, so no .CBN.
+
+## Read tab
+
+Open or drop a `.bin` (2, 8, 16, 32 or 64 KB). The radio is detected from the reference divider; if it can't be, choose it
+from the list. The table shows every slot by zone with any problem (a corrupt record is flagged and left out). Download CSV gives
+the kg2bin CSV (no names or tones: an image doesn't hold them). Load into editor replaces the project (after a confirm; Undo
+brings it back), sets the radio, and turns on 4 zones, with a message, if the image uses zones 3-4.

@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { Analysis } from '../core/analyze';
 import { TONES_DHZ, fmtTone, parseTone } from '../core/ctcss';
 import { blankRow, isBlank, type Project, type Row } from '../core/project';
@@ -38,8 +38,10 @@ function nextFree(rows: Row[], bank: string): string {
   return n <= MAX_CHANNEL ? String(n) : '';
 }
 
-export function ChannelsPanel({ p, a, update, notify }: {
+export function ChannelsPanel({ p, a, update, notify, focus }: {
   p: Project; a: Analysis; update: Update; notify: (m: string, e?: boolean) => void;
+  /** Scroll to and focus this row (a new `n` repeats the request), e.g. from an error on the Build tab. */
+  focus?: { row: number; n: number } | null;
 }) {
   const [zoneSel, setZone] = useState<number | null>(null);   // 0-based bank filter, null = all
   const [dialog, setDialog] = useState<'none' | 'fill' | 'paste'>('none');
@@ -47,6 +49,17 @@ export function ChannelsPanel({ p, a, update, notify }: {
   const withTone = radio.ctcss;
   const nz = p.zones;
   const zone = zoneSel !== null && zoneSel < nz ? zoneSel : null;   // 4 -> 2 zones resets the filter to All
+
+  useEffect(() => {
+    if (!focus) return;
+    setZone(null);   // the row may be hidden by the zone filter
+    const t = setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`[data-row="${focus.row}"][data-col="rx"]`);
+      el?.scrollIntoView({ block: 'center' });
+      el?.focus();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [focus?.n]);
 
   const setRows = (fn: (rows: Row[]) => Row[]) => update((q) => ({ ...q, rows: fn(q.rows) }));
   const setRow = (i: number, patch: Partial<Row>, coalesce = false) =>
