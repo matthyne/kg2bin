@@ -43,6 +43,12 @@ and tone from the file; no mapping or numbering options; each row's problem is s
 kg2bin CSV. A tone in a zone other than 1, or on the Sawtron 999, is dropped with the reason. WebFPP / .CHL imports say that FM900 scan, power, keys and firmware settings were not imported. Importing is one Undo
 step. Save writes `<job>.json`; Export writes `<job>.csv` and is greyed out (hover or click for why) while any row has an error.
 
+The PDF button makes a one-page channel cheat sheet (ported from WebFPP): full A4 or Mini (A5), `<job>-<radio>-CH.pdf` /
+`-CH-A5.pdf`. Good channels in zone order with channel, Rx, Tx (or the shift), Tx tone (only if any channel has one) and name
+(callsigns bold); channel numbers coloured by zone, with a key, when more than one zone is used. Options (remembered in this
+browser): landscape when it gives bigger text, and the Tx shift instead of the Tx frequency. Rows with errors are left out and
+counted in the footer.
+
 ## Channels tab
 
 One row per channel: zone (shown from 1; the CSV and project file number banks from 0), channel 1-99, Rx and Tx MHz (blank Tx =

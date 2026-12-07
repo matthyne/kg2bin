@@ -133,6 +133,11 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   imported`; same saw999 / zone / bank / grid rules). Tx '' -> Tx = Rx, 'X..' -> receive only; FM900 CTCSS letter -> tone text
   (dropped if not in the KG107 table); flags/power/scan dropped; spacing from `bestStep`; bank/channel from num (99 per bank).
 - `web/test/fixtures/` — `2m-sydney.json` (WebFPP project), `80CHCB.CHL`/`.JOB` (FM900 files).
+- `web/src/core/cheatsheet.ts` — channel cheat sheet PDF, ported from WebFPP's (`pdf.ts` and `callsign.ts` copied unchanged):
+  `sheetEntries(p, analysis)` = good channels sorted by zone/channel (`skipped` = rows with errors), `cheatSheet(p, a, 'a4'|'a5',
+  {landscape, shift})`. Badges coloured by zone (zone 1 black, 2 blue, 3 orange, 4 green) with a "Zone colour" key when >1 zone;
+  Tone column only if a channel has a tone; `shiftText` is exact from Hz. App top bar PDF button -> dialog; options in
+  localStorage `webcpskg:sheet`; file `<job>-<radio>-CH[-A5].pdf`. Tests: `web/test/cheatsheet.test.ts`.
 - `web/src/core/eprom.ts` — EPROM parts (from WebFPP's table, plus 24-pin 2716/2732): 2716 2 KB, 2732 4 KB, 2764 8 KB (default),
   27128/27256/27512. `zonesUsed(channels)` = highest zone (1-4); `chipImage(img, part, used)` repeats the first 1, 2 or 4 zones
   (2/4/8 KB) to fill the part (so unknown A11/A12/extra pins don't matter, e.g. a 2764 in a radio built for a 2716; user request
@@ -144,7 +149,7 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   example loader that confirms before replacing a non-blank project), `history.ts` (DOM-free `History<T>` undo stack, limit 100;
   `App.update(fn, {coalesce: true})` merges typing within 800 ms into one undo step; every other update, including selects, structural edits and example load, is its own step and resets the timer), `files.ts` (download/pick, `loadSaved` -> `{project, error?}` falls back to `newProject()`
   on a `RomError`, `save`, `safeName`), `theme.ts`, `icons.tsx` + `core/icons.ts` (MDI paths). localStorage keys:
-  `webcpskg:project` (autosave) and `webcpskg:theme` (index.html pre-paint script must list the same theme ids as `THEMES`).
+  `webcpskg:project` (autosave), `webcpskg:sheet` (cheat sheet options) and `webcpskg:theme` (index.html pre-paint script must list the same theme ids as `THEMES`).
   `style.css` is WebFPP's plus `channels grid` and `build / read tabs` blocks at the end.
   `BuildPanel.tsx` (NOT READY: list of row errors, each a button -> `App.goToRow` -> Channels tab, `ChannelsPanel` `focus={row,n}` prop clears the
   zone filter, scrolls to and focuses the row's Rx cell; both states show `Radio: <RADIO_LABELS>` (spec Goal 1); READY: EPROM select,

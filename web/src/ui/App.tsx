@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { analyze } from '../core/analyze';
+import { type SheetOpts, type SheetSize, cheatSheet, sheetEntries } from '../core/cheatsheet';
 import { formatKgCsv } from '../core/csv';
 import { isKgCsv, readKgCsv } from '../core/import';
 import { isFppProject, rowsFromChl, rowsFromFppProject } from '../core/fpp';
@@ -155,6 +156,23 @@ export function App() {
     download(`${safeName(project.name)}.csv`, formatKgCsv(a.channels), 'text/csv');
     notify(`Saved ${safeName(project.name)}.csv`);
   };
+  const [sheetDialog, setSheetDialog] = useState(false);
+  // Cheat-sheet tick boxes, remembered in this browser.
+  const [sheetOpts, setSheetOptsState] = useState<SheetOpts>(() => {
+    const defaults: SheetOpts = { landscape: true, shift: true };
+    try { return { ...defaults, ...JSON.parse(localStorage.getItem('webcpskg:sheet') ?? '{}') }; } catch { return defaults; }
+  });
+  const setSheetOpts = (o: SheetOpts) => {
+    setSheetOptsState(o);
+    try { localStorage.setItem('webcpskg:sheet', JSON.stringify(o)); } catch { /* private mode */ }
+  };
+  const exportSheet = (size: SheetSize) => {
+    const { entries, skipped } = sheetEntries(project, a);
+    if (!entries.length) return notify('No valid channels to put on the cheat sheet', true);
+    const fname = `${safeName(project.name)}-${project.radio}-CH${size === 'a5' ? '-A5' : ''}.pdf`;
+    download(fname, cheatSheet(project, a, size, sheetOpts), 'application/pdf');
+    notify(`Saved ${fname}${skipped ? ` (${skipped} row${skipped === 1 ? '' : 's'} with errors left out)` : ''}`);
+  };
   const newProj = () => {
     if (!hasWork || window.confirm('Start a new project? (Undo is available.)')) {
       replace(newProject());
@@ -190,6 +208,9 @@ export function App() {
           <button class="icon tip" onClick={exportCsv} aria-disabled={exportBlock ? 'true' : undefined}
             data-tip={exportBlock || 'Export the channels as a kg2bin CSV'} aria-label={exportBlock ? `Export CSV (${exportBlock})` : 'Export CSV'}>
             <Icon name="export" /></button>
+          <button class="icon tip" onClick={() => setSheetDialog(true)} aria-label="Download channel cheat sheet (PDF)"
+            data-tip="Channel cheat sheet (PDF): full A4, or Mini (A5) to stick on the radio. Zone, channel, Rx, Tx, tone and name">
+            <Icon name="pdf" /></button>
           <span class="sep" />
           <button class="icon tip" onClick={doUndo} disabled={!hist.current.canUndo()} data-tip="Undo (Ctrl+Z)" aria-label="Undo"><Icon name="undo" /></button>
           <button class="icon tip" onClick={doRedo} disabled={!hist.current.canRedo()} data-tip="Redo (Ctrl+Y or Ctrl+Shift+Z)" aria-label="Redo"><Icon name="redo" /></button>
@@ -232,6 +253,42 @@ export function App() {
 
       {toast && <div class={`toast ${toast.err ? 'err' : ''}`} role="status" onClick={() => setToast(null)}>{toast.msg}</div>}
       {drag && <div class="dropzone">Drop a project (.json), channel list (.csv), .CHL file or .bin image</div>}
+      {sheetDialog && (
+        <div class="modal-bg" onClick={(e) => { if (e.target === e.currentTarget) setSheetDialog(false); }}>
+          <div class="modal exportdlg" role="dialog" aria-label="Channel cheat sheet">
+            <h2>Channel cheat sheet (PDF)</h2>
+            <div class="exportopt">
+              <div>
+                <b>Full A4</b>
+                <p class="hint">One A4 page: channel, Rx, Tx, Tx tone and name, with the radio details. Channel numbers are
+                  coloured by zone when the job uses more than one.</p>
+              </div>
+              <button onClick={() => exportSheet('a4')}>Download A4</button>
+            </div>
+            <div class="exportopt">
+              <div>
+                <b>Mini (A5)</b>
+                <p class="hint">The same on an A5 page (148 × 210 mm), to print on A5 paper (or cut from A4) and stick on the radio.
+                  Smaller header and tighter rows.</p>
+              </div>
+              <button onClick={() => exportSheet('a5')}>Download Mini (A5)</button>
+            </div>
+            <div class="sheetopts">
+              <label><input type="checkbox" checked={!!sheetOpts.landscape}
+                onChange={(e) => setSheetOpts({ ...sheetOpts, landscape: (e.target as HTMLInputElement).checked })} />
+                Landscape when it gives bigger text <small>(e.g. about 30–70 channels as two columns)</small></label>
+              <label><input type="checkbox" checked={!!sheetOpts.shift}
+                onChange={(e) => setSheetOpts({ ...sheetOpts, shift: (e.target as HTMLInputElement).checked })} />
+                Show the Tx shift instead of the Tx frequency <small>(+0.6, –5; blank on simplex: more room for names)</small></label>
+            </div>
+            <p class="hint">Rows with errors are left out. The text is made as big as the page allows, and frequencies drop the
+              last 0 when every channel is on the 25 kHz raster.</p>
+            <div class="actions">
+              <button class="primary" onClick={() => setSheetDialog(false)}>Done</button>
+            </div>
+          </div>
+        </div>
+      )}
       {importSrc && (
         <ImportDialog radio={project.radio} zones={project.zones} existing={project.rows.filter((r) => !isBlank(r)).length}
           initial={importSrc} close={() => setImportSrc(null)} apply={finishImport} />

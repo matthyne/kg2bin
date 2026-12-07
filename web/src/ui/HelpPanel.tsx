@@ -83,6 +83,15 @@ export function HelpPanel() {
           <li>The Build tab shows a <code>minipro</code> part name. How you program the chip is up to you.</li>
         </ul>
 
+        <h3>Channel cheat sheet (PDF)</h3>
+        <ul>
+          <li>The PDF button in the top bar makes a one-page sheet: full A4, or Mini (A5) to stick on the radio.</li>
+          <li>It lists every good channel in zone order: channel, Rx, Tx (or the shift), Tx tone and name, with callsigns in
+            bold. When the job uses more than one zone, channel numbers are coloured by zone, with a key.</li>
+          <li>Options: landscape when it gives bigger text, and the Tx shift instead of the Tx frequency. Rows with errors are
+            left out and counted at the bottom.</li>
+        </ul>
+
         <h3>Opening and importing files</h3>
         <ul>
           <li><b>.json</b>: a WebCPSkg project, or a WebFPP project (goes to the Import dialog).</li>
