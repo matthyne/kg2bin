@@ -2,7 +2,7 @@
 
 `kg2bin` builds and reads channel ROMs for Kyodo KG107 (VHF), Kyodo KG109
 and Sawtron 999 (UHF) radios. It is the recommended tool. The original Node.js
-version is in [`../kg2bin-v1/`](../kg2bin-v1/).
+version is in [`../kg2bin-v1/`](../kg2bin-v1/). A browser version, WebCPSkg, is in [`../web/`](../web/README.md).
 
 ## Get the code
 

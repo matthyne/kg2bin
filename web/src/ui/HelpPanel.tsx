@@ -1,0 +1,102 @@
+const REPO = 'https://github.com/matthyne/kg2bin/blob/master/';
+
+export function HelpPanel() {
+  return (
+    <div class="panel help">
+      <section class="card wide prose">
+        <h2>About</h2>
+        <p>WebCPSkg builds the channel EPROM image for <b>Kyodo KG107</b> (VHF) and <b>Sawtron 999</b> (UHF) radios, and reads
+          one back. It runs in your browser. Nothing is uploaded and nothing leaves this page; there is no server. Your work
+          is saved in this browser automatically. Its images are byte for byte the same as the <code>kg2bin</code> command-line
+          tool makes (see the <a href={REPO + 'README.md'}>README</a>).</p>
+
+        <h3>Workflow</h3>
+        <ol>
+          <li><b>Radio</b>: pick the radio, name the job, and optionally load an example.</li>
+          <li><b>Channels</b>: enter zone, channel, Rx and Tx. Use <i>Fill</i> for a run of channels, <i>Paste</i> or a
+            spreadsheet paste for lists, and <i>Open</i> / drop a file to import.</li>
+          <li><b>Build</b>: when it says READY, pick the EPROM part and download the <code>.bin</code>.</li>
+          <li><b>Read</b>: open an image (a <code>.bin</code> dumped from a radio) to see its channels, then download a CSV
+            or load it into the editor.</li>
+        </ol>
+
+        <h3>Radios</h3>
+        <ul>
+          <li><b>Kyodo KG107</b>: VHF. Synthesiser reference 1.5 MHz. Can have CTCSS tones (see below).</li>
+          <li><b>Sawtron 999</b>: UHF. Reference 6 MHz. No tones. Kyodo's UNIPROG3 calls this type "KG109", so a KG109 is
+            the same as a Sawtron 999 here.</li>
+        </ul>
+        <p>Rx is the Tx frequency plus 21.6 MHz (the radio's IF offset), so the grid for Rx is shifted by 21.6 MHz.</p>
+
+        <h3>Zones</h3>
+        <ul>
+          <li>The radio has <b>2 zones</b> as standard, 99 channels each. Zones are numbered from <b>1</b> on screen.
+            Zone 1 is bank 0 in the project file and in the kg2bin CSV <code>bank</code> column.</li>
+          <li><b>4 zones</b> need a radio modification. Tick the option on the Radio tab only if your radio has it. Importing
+            or loading channels that need zones 3-4 turns it on and tells you.</li>
+          <li>Unused slots are written as <code>0xFF</code>.</li>
+        </ul>
+
+        <h3>Frequencies and spacing</h3>
+        <ul>
+          <li>A frequency has to sit exactly on the synthesiser's channel grid. Allowed steps are 5, 10, 12.5, 25 and 30 kHz.
+            One spacing per channel, used for both Rx and Tx.</li>
+          <li><b>Auto</b> (blank spacing) picks a step that puts both Rx and Tx on the grid. It prefers 25, then 12.5, 10, 5 and
+            finally 30 kHz. The step it chose is shown in grey.</li>
+          <li>A frequency that fits no step is an error. It is never changed silently. The <b>Round</b> button on that row
+            moves it to the nearest grid frequency, when you ask for it.</li>
+          <li><b>Tx blank = receive only.</b> (WebFPP calls that "X"; its blank Tx means simplex, which importers turn into
+            Tx = Rx.)</li>
+          <li>The name column is kept in the project and the CSV. It is not stored in the EPROM.</li>
+        </ul>
+
+        <h3 id="help-ctcss">CTCSS tones</h3>
+        <ul>
+          <li>Tones are <b>Tx only</b>, <b>KG107 only</b> and <b>zone 1 only</b>. A tone in another zone is an error.</li>
+          <li>They are not in the channel EPROM. They go in a separate 611-byte <code>.CBN</code> file for the CTCSS option
+            board (07-QCT). The Build tab offers it when a channel has a tone.</li>
+          <li>The format matches Kyodo's UNIPROG3 byte for byte (checked on its own output; see{' '}
+            <a href={REPO + 'docs/CTCSS-FORMAT.md'}>CTCSS-FORMAT.md</a>).</li>
+          <li>The chip that holds the tones, and how it is programmed, are not known.</li>
+          <li><b>Experimental</b>: not tested on a radio yet.</li>
+        </ul>
+
+        <h3>EPROM parts</h3>
+        <ul>
+          <li>The default is <b>2764</b> (8 KB), the size of the image. For 27128, 27256 or 27512 the 8 KB image is repeated
+            to fill the chip.</li>
+          <li>The Build tab shows a <code>minipro</code> part name. How you program the chip is up to you.</li>
+        </ul>
+
+        <h3>Opening and importing files</h3>
+        <ul>
+          <li><b>.json</b>: a WebCPSkg project, or a WebFPP project (goes to the Import dialog).</li>
+          <li><b>.csv</b> / <b>.txt</b>: a kg2bin CSV (<code>bank, channel, rx_freq, tx_freq, ...</code>) opens directly. Any other
+            table (CHIRP, RepeaterBook, RadioReference, a spreadsheet) goes to the Import dialog, where you map the columns.</li>
+          <li><b>.CHL</b>: FM900 channel files go to the Import dialog. A <code>.JOB</code> beside it is ignored.</li>
+          <li><b>.bin</b>: opens the Read tab.</li>
+          <li>From WebFPP and FM900 files only the channels are kept: number, Rx, Tx, CTCSS tone (if it is a KG107 tone) and name.
+            Scan lists, power, keys and firmware settings are dropped.</li>
+          <li>The Import dialog lists every row and says why a row was skipped (off the grid, not FM, needs 4 zones...).
+            You can untick rows, then Replace or Append. Import is one Undo step.</li>
+        </ul>
+
+        <h3>Reading an image</h3>
+        <ul>
+          <li>Accepts 2 KB (zone 1 only), 8 KB, or 16 to 64 KB (repeated copies; if the copies differ, the first is used and it
+            says so).</li>
+          <li>The radio type is detected from the image. Choose it yourself if it can't tell.</li>
+          <li>A slot whose Rx and Tx dividers differ, or that is otherwise damaged, is flagged and not loaded.</li>
+          <li>A ROM holds no names or tones, so a loaded image has none.</li>
+        </ul>
+
+        <h3>Saving</h3>
+        <ul>
+          <li><b>Save</b> writes a project <code>.json</code> you can open anywhere. <b>Export CSV</b> writes the kg2bin CSV
+            (the same file the command-line tool reads); it is greyed out while any row has an error.</li>
+          <li>Undo and Redo cover the last 100 edits.</li>
+        </ul>
+      </section>
+    </div>
+  );
+}

@@ -7,6 +7,7 @@ import { Project, Row, isBlank, loadProjectJson, newProject } from '../core/proj
 import { VERSION_LABEL } from '../version';
 import { History } from './history';
 import { BuildPanel } from './BuildPanel';
+import { HelpPanel } from './HelpPanel';
 import { ReadPanel, type ReadFile } from './ReadPanel';
 import { ImportDialog, type ImportSource } from './ImportDialog';
 import { applyImport, isKgCsv, pickOpen } from './openfile';
@@ -215,7 +216,7 @@ export function App() {
         {tab === 'channels' && <ChannelsPanel p={project} a={a} update={update} notify={notify} focus={focus} />}
         {tab === 'build' && <BuildPanel p={project} a={a} update={update} notify={notify} goTo={setTab} goToRow={goToRow} />}
         {tab === 'read' && <ReadPanel p={project} img={img} setImg={setImg} update={update} notify={notify} goTo={setTab} />}
-        {tab === 'help' && <div class="panel"><section class="card"><h2>{TABS.find(([id]) => id === tab)![1]}</h2><p class="hint">Coming soon.</p></section></div>}
+        {tab === 'help' && <HelpPanel />}
       </main>
 
       <footer class="statusbar">

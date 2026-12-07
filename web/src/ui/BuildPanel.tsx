@@ -60,7 +60,7 @@ export function BuildPanel({ p, a, update, notify, goTo, goToRow }: {
         <p class="hint">{bin}: {chip.size} bytes. minipro part: <code>{chip.minipro}</code></p>
         {a.cbn && (
           <p class="hint">{cbn} holds the Tx tones for UNIPROG3. Experimental: checked against UNIPROG3, not yet on a radio.{' '}
-            <button class="linkish" onClick={() => goTo('help')}>About CTCSS</button></p>
+            <button class="linkish" onClick={() => { goTo('help'); setTimeout(() => document.getElementById('help-ctcss')?.scrollIntoView(), 50); }}>About CTCSS</button></p>
         )}
       </section>
     </div>

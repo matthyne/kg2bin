@@ -36,8 +36,9 @@ the easiest way to hand people a correct ROM.
    is a read-back error (flagged on the Read tab, not loaded), as in
    `kg2bin read`.
 3. **Spacing helper**: when a row has no spacing (e.g. after import), pick
-   the largest allowed step that puts both Rx and Tx on-grid for the chosen
-   radio. Off-grid stays an error. A per-row "round to nearest step" action
+   the preferred allowed step that puts both Rx and Tx on-grid for the chosen
+   radio (ruling during implementation: order 25, 12.5, 10, 5, then 30 kHz,
+   not simply the largest). Off-grid stays an error. A per-row "round to nearest step" action
    (the CLI's `--round`), never applied silently.
 4. **Build tab**: ✓ READY / ✕ NOT READY badge (as WebFPP), EPROM part
    picker, **Download .BIN**. EPROM options exactly as WebFPP's
@@ -196,8 +197,8 @@ CLAUDE.md files which files were copied.
 
 ## Left to the builder (my calls, marked)
 
-- Spacing helper prefers the largest step that fits (my call: fewer
-  surprises than the smallest).
+- Spacing helper prefers a step in the order 25, 12.5, 10, 5, then 30 kHz
+  (ruling made during implementation; it replaced "largest step that fits").
 - Unused banks stay 0xFF, as the Python tool writes them, rather than
   mirroring bank 0 (my call: proven in real radios and
   byte-identical to the CLI).

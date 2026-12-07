@@ -25,7 +25,7 @@ import, exact Hz, 99 channels per bank overflowing into the next) and `fpp.ts` (
 
 ## App shell
 
-`src/ui/App.tsx`: top bar (New / Open / Save / Export CSV / Undo / Redo / theme), tabs, status bar. The Radio, Channels, Build and Read tabs are built; Help is a placeholder. The
+`src/ui/App.tsx`: top bar (New / Open / Save / Export CSV / Undo / Redo / theme), tabs, status bar. The Radio, Channels, Build, Read and Help tabs are all built. The
 project autosaves to `localStorage` (`webcpskg:project`; the theme is `webcpskg:theme`). A saved project that can't be read
 is replaced by a new one with a message.
 

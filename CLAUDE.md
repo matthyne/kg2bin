@@ -86,7 +86,7 @@ list (bank 0, ch 1-49 + 99, 25 kHz, simplex rows tx = rx; from WebFPP's `2m-sydn
 ## WebCPSkg (`web/`)
 
 Browser CPS (Preact + Vite + vitest, laid out like WebFPP in `~/FPP/web`). `npm test` / `npm run build`
-from `web/`. `package.json` version starts 0.1.0 and is bumped with every commit that changes `web/`.
+from `web/`. `package.json` version starts 0.1.0 (now 1.0.0) and is bumped with every commit that changes `web/`.
 Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:` prefix.
 
 - `web/src/core/rom.ts` — **port of `kg2bin-v2/rom.py`**: same function names (camelCase), same
@@ -125,8 +125,8 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   (dropped if not in the KG107 table); flags/power/scan dropped; spacing from `bestStep`; bank/channel from num (99 per bank).
 - `web/test/fixtures/` — `2m-sydney.json` (WebFPP project), `80CHCB.CHL`/`.JOB` (FM900 files).
 - `web/src/core/eprom.ts` — copy of WebFPP's EPROM part table (2764/27128/27256/27512, image mirrored).
-- `web/src/ui/` — app shell + Channels, Build and Read tabs + Open/Import (v0.10.0): `App.tsx` (top bar, tabs Radio/Channels/Build/Read/Help, status bar,
-  undo/redo, autosave, drag-drop / Open of every file kind (see below); Help is a "coming soon" placeholder until task 11-12; Build tab
+- `web/src/ui/` — app shell + all tabs + Open/Import (v1.0.0): `App.tsx` (top bar, tabs Radio/Channels/Build/Read/Help, status bar,
+  undo/redo, autosave, drag-drop / Open of every file kind (see below); Build tab
   button shows READY/NOT READY with hover = `analysis.buildError`), `RadioPanel.tsx` (job name <= 32, radio, 4-zone checkbox,
   example loader that confirms before replacing a non-blank project), `history.ts` (DOM-free `History<T>` undo stack, limit 100;
   `App.update(fn, {coalesce: true})` merges typing within 800 ms into one undo step; every other update, including selects, structural edits and example load, is its own step and resets the timer), `files.ts` (download/pick, `loadSaved` -> `{project, error?}` falls back to `newProject()`
@@ -155,6 +155,11 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   turned on + notice if banks 2-3 used; toast `Imported N rows (M skipped)`). Save = `<job>.json`; Export = `<job>.csv` (`formatKgCsv(analysis.channels)`),
   the button is `aria-disabled` (not `disabled`, so the reason shows in its tip and as a toast on click) while any row has an error or there are no channels.
   Checked in Playwright: 2m-sydney.json -> 50 rows, no errors; UHF CB example export through `kg2bin write` is `cmp`-identical to `data/uhfcb-80ch.csv` through `kg2bin write`, and the export re-opens to the same 144 rows.
+- `HelpPanel.tsx` — static Help text (radios, zones 1-based, spacing/Auto/Round, Tx blank = receive only, CTCSS, EPROM parts, import, read, saving).
+  The CTCSS section has `id="help-ctcss"`; Build's "About CTCSS" button switches tab then scrolls to it (50 ms timeout). Keep the text in step with behaviour.
+- `.github/workflows/pages.yml` — on push to `master` (paths web/, data/, roms/, master-roms/, kg2bin-v2/, the workflow) or manual: Python 3.12
+  `python3 -m unittest -v` at the root, then in `web/` `npm ci`, `npm test`, `npm run build`, upload `web/dist`, deploy with `actions/deploy-pages`.
+  Needs Settings -> Pages -> Source: GitHub Actions (the owner's setting). Site: https://matthyne.github.io/kg2bin/.
 - `web/test/rom.test.ts` — golden ROMs, round trip over `roms/` and `master-roms/`, and a cross-check
   against `python3 -m kg2bin read` (cwd = repo root, via the `kg2bin` symlink).
 - `web/scripts/gen-examples.mjs` — embeds the raw CSV text of `data/{uhfcb-80ch,vhfmarine,vhf2m-vk2}.csv`

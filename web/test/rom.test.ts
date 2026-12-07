@@ -114,7 +114,7 @@ describe('off-grid', () => {
 });
 
 describe('bestStep', () => {
-  it('picks the largest step on grid', () => {
+  it('picks the preferred step on grid', () => {
     expect(bestStep(146_500_000, 146_500_000, 1_500_000)).toBe(25_000);
     // 476.425 MHz is also on the 25 kHz grid (the brief's 12.5 expectation was wrong for it)
     expect(bestStep(476_425_000, 476_425_000, 6_000_000)).toBe(25_000);
