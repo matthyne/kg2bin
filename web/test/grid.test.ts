@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { blankRow, type Row } from '../src/core/project';
-import { fillRows, pasteRows, sortRows } from '../src/ui/grid';
+import { clearTones, countTones, fillRows, pasteRows, roundRow, sortRows } from '../src/ui/grid';
 
 const row = (o: Partial<Row>): Row => ({ ...blankRow(), ...o });
 
@@ -38,6 +38,23 @@ describe('fillRows', () => {
   it('appends when `at` is past the end (bank taken from the last row)', () => {
     const out = fillRows([row({ bank: '1', channel: '1' })], 1, { startCh: 1, startHz: 146_000_000, stepHz: 25_000, count: 2 });
     expect(out.map((r) => r.bank)).toEqual(['1', '1', '1']);
+  });
+  it('uses the bank given in the spec', () => {
+    const out = fillRows([row({ bank: '0', channel: '1' })], 0, { startCh: 1, startHz: 146_000_000, stepHz: 25_000, count: 1, bank: '1' });
+    expect(out[0].bank).toBe('1');
+  });
+  it('with targets (zone filter) never touches hidden rows and appends the rest', () => {
+    const rows = [
+      row({ bank: '1', channel: '1', rx: '146.5000', tx: '146.5000' }),
+      row({}),
+      row({ bank: '0', channel: '7', name: 'HIDDEN' }),
+    ];
+    // Zone 2 filter: visible rows 0 and 1; Fill from row 2 (index 1), count 2
+    const out = fillRows(rows, 1, { startCh: 2, startHz: 146_525_000, stepHz: 25_000, count: 2, bank: '1' }, [1]);
+    expect(out[0]).toBe(rows[0]);
+    expect(out[2]).toBe(rows[2]);
+    expect(out).toHaveLength(4);
+    expect([out[1], out[3]].map((r) => [r.bank, r.channel, r.rx])).toEqual([['1', '2', '146.5250'], ['1', '3', '146.5500']]);
   });
 });
 
@@ -86,5 +103,52 @@ describe('pasteRows', () => {
   });
   it('keeps a non-numeric zone as typed so analysis flags it', () => {
     expect(pasteRows([row({})], 0, 'x\t1')[0].bank).toBe('x');
+  });
+  it('a column of Rx values pasted into the Rx column fills Rx and leaves zone and channel alone', () => {
+    const rows = [row({ bank: '0', channel: '1' }), row({ bank: '0', channel: '2' }), row({ bank: '1', channel: '3' })];
+    const out = pasteRows(rows, 0, '146.5000\n146.5250\n146.5500\n', true, undefined, '', 'rx');
+    expect(out.map((r) => [r.bank, r.channel, r.rx, r.tx])).toEqual([
+      ['0', '1', '146.5000', ''], ['0', '2', '146.5250', ''], ['1', '3', '146.5500', ''],
+    ]);
+  });
+  it('starts at the given column and fills the columns to its right', () => {
+    const out = pasteRows([row({ bank: '1', channel: '4', txTone: '88.5' })], 0, '146.5\t147.1\t25\t\tNAME', true, undefined, '', 'rx');
+    expect(out[0]).toEqual(row({ bank: '1', channel: '4', rx: '146.5', tx: '147.1', spacing: '25', txTone: '', name: 'NAME' }));
+    const noTone = pasteRows([row({ bank: '1', channel: '4' })], 0, '147.1\t12.5\tN', false, undefined, '', 'tx');
+    expect(noTone[0]).toMatchObject({ bank: '1', channel: '4', tx: '147.1', spacing: '12.5', name: 'N' });
+    const name = pasteRows([row({ channel: '1' }), row({ channel: '2' })], 0, 'A\nB', true, undefined, '', 'name');
+    expect(name.map((r) => [r.channel, r.name])).toEqual([['1', 'A'], ['2', 'B']]);
+  });
+  it('a paste into the channel column with a zone filter keeps the rows\' zone and skips hidden rows', () => {
+    const rows = [row({ bank: '1', channel: '1' }), row({ bank: '0', channel: '9', name: 'hidden' }), row({ bank: '1', channel: '2' })];
+    const out = pasteRows(rows, 0, '5\t146.5\n6\t146.6\n7\t146.7', true, [0, 2], '1', 'channel');
+    expect(out[1]).toBe(rows[1]);
+    expect(out.map((r) => [r.bank, r.channel, r.rx])).toEqual([['1', '5', '146.5'], ['0', '9', ''], ['1', '6', '146.6'], ['1', '7', '146.7']]);
+  });
+});
+
+describe('tones on a radio without CTCSS', () => {
+  it('countTones counts rows with a tone; clearTones clears them all', () => {
+    const rows = [row({ txTone: '88.5' }), row({ txTone: 'none' }), row({}), row({ txTone: ' 123.0 ', name: 'n' })];
+    expect(countTones(rows)).toBe(2);
+    const out = clearTones(rows);
+    expect(out.map((r) => r.txTone)).toEqual(['', '', '', '']);
+    expect(out[3].name).toBe('n');
+    expect(countTones(out)).toBe(0);
+    expect(rows[0].txTone).toBe('88.5');
+  });
+});
+
+describe('roundRow', () => {
+  it('Auto spacing keeps an Rx that is on a grid and rounds Tx to that step', () => {
+    const out = roundRow(row({ rx: '146.5125', tx: '146.5130' }), 'kg107');
+    expect(out).toMatchObject({ rx: '146.5125', tx: '146.5125' });
+  });
+  it('Auto spacing with no step for Rx uses 25 kHz on the KG107 and 12.5 kHz on the Sawtron 999', () => {
+    expect(roundRow(row({ rx: '146.5130', tx: '146.5130' }), 'kg107')).toMatchObject({ rx: '146.5250', tx: '146.5250' });
+    expect(roundRow(row({ rx: '476.4310', tx: '' }), 'saw999')).toMatchObject({ rx: '476.4250', tx: '' });
+  });
+  it('a set spacing wins', () => {
+    expect(roundRow(row({ rx: '146.5130', tx: '146.5130', spacing: '12.5' }), 'kg107')).toMatchObject({ rx: '146.5125', tx: '146.5125' });
   });
 });

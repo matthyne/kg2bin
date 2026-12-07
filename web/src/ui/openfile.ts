@@ -17,13 +17,6 @@ export function pickOpen(files: { name: string }[]): { kind: OpenKind; index: nu
   return { kind: 'unknown', index: 0 };
 }
 
-/** True when the first line is a kg2bin CSV header (bank, channel and rx_freq columns). */
-export function isKgCsv(text: string): boolean {
-  const first = text.replace(/^﻿/, '').split(/\r\n|\r|\n/).find((l) => l.trim()) ?? '';
-  const cols = first.split(',').map((c) => c.trim().replace(/^"|"$/g, '').toLowerCase());
-  return ['bank', 'channel', 'rx_freq'].every((c) => cols.includes(c));
-}
-
 /** The project after an import. Replace swaps the rows (zones follow the rows, as Read's Load does; the name
  *  changes only if given); append puts the new rows after the non-blank ones (4 zones stay on). */
 export function applyImport(p: Project, rows: Row[], mode: 'replace' | 'append', name?: string): { project: Project; zonesTurnedOn: boolean } {

@@ -21,6 +21,9 @@ export interface Analysis {
   buildError: string;
 }
 
+/** Row error for a Tx tone on the Sawtron 999 (the grid offers "Clear tone" for it). */
+export const NO_CTCSS = 'the Sawtron 999 has no CTCSS';
+
 const WHOLE = /^[+-]?\d+$/;
 
 export function analyze(p: Project): Analysis {
@@ -72,7 +75,7 @@ export function analyze(p: Project): Analysis {
       const ch: Channel = { bank, channel, rxHz: rx, txHz: tx, stepHz, name: r.name.trim(), txToneDHz: null };
       encodeChannel(ch, radio.xtlHz);
       if (toneText !== '' && !/^(none|off)$/i.test(toneText)) {
-        if (!radio.ctcss) throw new RomError('the Sawtron 999 has no CTCSS');
+        if (!radio.ctcss) throw new RomError(NO_CTCSS);
         if (tx === null) throw new RomError('Tx tone on a receive-only channel');
         tone = parseTone(toneText);
         if (bank !== 0) throw new RomError(TONE_ZONE2);

@@ -39,7 +39,7 @@ export const CT107_CODE: ReadonlyMap<number, number> = new Map(
 );
 
 /** Row error for a tone outside bank 0: UNIPROG3 (and so the .CBN) has one zone only. */
-export const TONE_ZONE2 = "tones in zone 2 aren't supported yet";
+export const TONE_ZONE2 = 'tones are supported in zone 1 only';
 
 /**
  * The KG107 CTCSS .CBN as UNIPROG3 makes it: channel c (bank 0) -> byte 2(c-1) = RX (decode) code,

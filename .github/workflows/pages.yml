@@ -4,7 +4,7 @@ name: WebCPSkg
 on:
   push:
     branches: [master]
-    paths: ['web/**', 'data/**', 'roms/**', 'master-roms/**', 'kg2bin-v2/**', '.github/workflows/pages.yml']
+    paths: ['web/**', 'data/**', 'roms/**', 'master-roms/**', 'kg2bin-v2/**', 'tests/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:

@@ -2,7 +2,8 @@ import type { Analysis } from '../core/analyze';
 import { EPROMS, eprom, expandImage, type EpromPart } from '../core/eprom';
 import type { Project } from '../core/project';
 import type { Tab, Update } from './App';
-import { download, safeName } from './files';
+import { download, outName } from './files';
+import { RADIO_LABELS } from './RadioPanel';
 
 const zoneLabel = (bank: string) => (/^\d+$/.test(bank.trim()) ? String(Number(bank) + 1) : bank.trim());
 
@@ -11,14 +12,15 @@ export function BuildPanel({ p, a, update, notify, goTo, goToRow }: {
   goTo: (t: Tab) => void; goToRow: (row: number) => void;
 }) {
   const chip = eprom(p.eprom);
-  const job = safeName(p.name);
   const bad = a.rows.map((r, i) => ({ i, err: r.error })).filter((x) => x.err);
+  const radioLine = <p class="radioline">Radio: <b>{RADIO_LABELS[p.radio]}</b> <button class="linkish" onClick={() => goTo('radio')}>change</button></p>;
 
   if (!a.image) {
     return (
       <div class="panel build">
         <section class="card wide">
           <h2>Build EPROM image</h2>
+          {radioLine}
           <p class="msg bad">Not ready: {a.buildError}.</p>
           {bad.length > 0 && (
             <ul class="errlist">
@@ -34,12 +36,13 @@ export function BuildPanel({ p, a, update, notify, goTo, goToRow }: {
     );
   }
 
-  const bin = `${job}.bin`;
-  const cbn = `${job}.cbn`;
+  const bin = outName(p.name, p.radio, 'bin');
+  const cbn = outName(p.name, p.radio, 'cbn');
   return (
     <div class="panel build">
       <section class="card wide">
         <h2>Build EPROM image</h2>
+        {radioLine}
         <p class="msg info">Ready: {a.channels.length} channel{a.channels.length === 1 ? '' : 's'}.</p>
         <label class="field">
           <span class="lab">EPROM</span>

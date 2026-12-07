@@ -420,3 +420,6 @@ pre.dump { overflow: auto; max-height: 70vh; font-size: 12px; margin: 0; backgro
 
 button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 #help-ctcss { scroll-margin-top: 64px; }
+
+/* build tab: the radio the image is for */
+.radioline { margin: 0 0 10px; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyImport, isKgCsv, pickOpen } from '../src/ui/openfile';
+import { applyImport, pickOpen } from '../src/ui/openfile';
 import { blankRow, newProject, type Row } from '../src/core/project';
 
 const row = (bank: string, channel: string, rx = '146.000'): Row => ({ ...blankRow(), bank, channel, rx, tx: rx, spacing: '25' });
@@ -17,16 +17,6 @@ describe('pickOpen', () => {
     expect(pickOpen(names(['a.JOB']))).toEqual({ kind: 'job', index: 0 });
     expect(pickOpen(names(['a.png']))).toEqual({ kind: 'unknown', index: 0 });
     expect(pickOpen([])).toBeNull();
-  });
-});
-
-describe('isKgCsv', () => {
-  it('needs bank, channel and rx_freq in the header', () => {
-    expect(isKgCsv('bank,channel,rx_freq,tx_freq,desc,spacing\n0,1,146,146,x,25\n')).toBe(true);
-    expect(isKgCsv('﻿"tx_freq", rx_freq ,Channel, BANK\n')).toBe(true);
-    expect(isKgCsv('Location,Name,Frequency,Duplex\n0,A,146.0,\n')).toBe(false);
-    expect(isKgCsv('channel,rx_freq\n')).toBe(false);
-    expect(isKgCsv('')).toBe(false);
   });
 });
 

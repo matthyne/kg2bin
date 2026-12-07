@@ -1,7 +1,7 @@
 // Import channels: a CSV/pasted table (column mapping) or a WebFPP project / FM900 .CHL (rows already read,
 // no mapping). Every row is listed with its reason; nothing is dropped silently.
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { FIELDS, FIELD_LABELS, convert, guessMapping, parseTable, type Field, type ImportRow, type Mapping } from '../core/import';
+import { FIELDS, FIELD_LABELS, KG_FORMAT, convert, guessMapping, parseTable, type Field, type ImportRow, type Mapping } from '../core/import';
 import type { FppOptions } from '../core/fpp';
 import type { Row } from '../core/project';
 import { RADIOS, type RadioId } from '../core/rom';
@@ -51,6 +51,7 @@ export function ImportDialog({ radio, zones, existing, initial, close, apply }: 
   const notImportable = rows.filter((r) => !importable(r)).length;
   const skipped = rows.length - chosen.length;
   const isRows = src?.kind === 'rows';
+  const isKg = !isRows && mapping?.format === KG_FORMAT;   // rows verbatim: no mapping or numbering options
 
   const openFile = async () => {
     const [f] = await pickFiles('.csv,.txt,.tsv,text/csv,text/plain', false);
@@ -101,11 +102,13 @@ export function ImportDialog({ radio, zones, existing, initial, close, apply }: 
               <span><b>{src.name}</b> · {isRows ? 'WebFPP / FM900 channels' : mapping?.format ?? 'unrecognised'} · {rows.length} rows
                 · for {RADIOS[radio].label}</span>
               {!isRows && <button class="link" onClick={() => setSrc(null)}>Choose another</button>}
-              {!isRows && <button class="link" onClick={() => setShowMap(!showMap)}>{showMap ? 'Hide' : 'Change'} column mapping</button>}
+              {!isRows && !isKg && <button class="link" onClick={() => setShowMap(!showMap)}>{showMap ? 'Hide' : 'Change'} column mapping</button>}
             </div>
             {isRows && <p class="hint">{FPP_NOTE}. Channel numbers run on from 1 (99 per zone).</p>}
+            {isKg && <p class="hint">A kg2bin CSV: rows are imported exactly as in the file (bank, channel, spacing and tone),
+              as Open does. Problems show here and on the Channels tab.</p>}
 
-            {showMap && mapping && (
+            {showMap && mapping && !isKg && (
               <div class="mapgrid">
                 {FIELDS.map((f) => (
                   <label class="field">
@@ -119,7 +122,7 @@ export function ImportDialog({ radio, zones, existing, initial, close, apply }: 
               </div>
             )}
 
-            {!isRows && (
+            {!isRows && !isKg && (
               <div class="importopts">
                 <label class="check">
                   <input type="checkbox" checked={useFileNumbers} disabled={mapping?.map.ch === undefined}

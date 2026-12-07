@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { convert, guessMapping, parseTable, type ImportOptions } from '../src/core/import';
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { analyze } from '../src/core/analyze';
+import { parseKgCsv } from '../src/core/csv';
+import { convert, guessMapping, isKgCsv, parseTable, readKgCsv, type ImportOptions } from '../src/core/import';
+import { newProject } from '../src/core/project';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const csvFiles = readdirSync(ROOT + 'data').filter((f) => f.endsWith('.csv'));
 
 const opts: ImportOptions = { radio: 'kg107', zones: 2, bank: 0, firstChannel: 1, useFileNumbers: true };
 const run = (text: string, o: Partial<ImportOptions> = {}) => {
@@ -70,7 +78,7 @@ describe('CSV import', () => {
     expect(g.rows[1].row).toMatchObject({ rx: '439.9875', tx: '439.9875' });
     const k = run('bank,channel,tx_freq,rx_freq,desc,spacing\n1,5,146.1,146.7,Rptr,25\n0,6,,146.5,Listen,25\n');
     expect(k.format).toBe('kg2bin CSV');
-    expect(k.rows[0].row).toMatchObject({ bank: '1', channel: '5', rx: '146.7000', tx: '146.1000', name: 'Rptr' });
+    expect(k.rows[0].row).toMatchObject({ bank: '1', channel: '5', rx: '146.7', tx: '146.1', spacing: '25', name: 'Rptr' });
     expect(k.rows[1].row).toMatchObject({ bank: '0', channel: '6', tx: '' });
   });
 
@@ -116,5 +124,95 @@ describe('CSV import', () => {
     const d = run('Frequency,Duplex\n146.7,-\n').rows[0];
     expect(d.row.tx).toBe('146.7000');
     expect(d.reason).toBe('no offset given: simplex');
+  });
+});
+
+describe('kg2bin CSV detection (one detector for Open and the Import dialog)', () => {
+  it('needs bank, channel and rx_freq in a header row', () => {
+    expect(isKgCsv('bank,channel,rx_freq,tx_freq,desc,spacing\n0,1,146,146,x,25\n')).toBe(true);
+    expect(isKgCsv('﻿"tx_freq", rx_freq ,Channel, BANK\n')).toBe(true);
+    expect(isKgCsv('# my list\nbank,channel,rx_freq,tx_freq,desc,spacing\n0,1,146.5,146.5,x,25\n')).toBe(true);
+    expect(isKgCsv('bank;channel;rx_freq;tx_freq;desc;spacing\n0;1;146.5;146.5;x;25\n')).toBe(true);
+    expect(isKgCsv('bank\tchannel\trx_freq\ttx_freq\tdesc\tspacing\n0\t1\t146.5\t146.5\tx\t25\n')).toBe(true);
+    expect(isKgCsv('Location,Name,Frequency,Duplex\n0,A,146.0,\n')).toBe(false);
+    expect(isKgCsv('channel,rx_freq\n')).toBe(false);
+    expect(isKgCsv('')).toBe(false);
+  });
+  it('guessMapping says "kg2bin CSV" exactly when isKgCsv does', () => {
+    for (const t of ['# c\nbank,channel,rx_freq\n0,1,146.5\n', 'Zone,Channel,Frequency\n1,1,146.5\n', 'bank;channel;rx_freq\n0;1;146.5\n']) {
+      expect(guessMapping(parseTable(t)).mapping.format === 'kg2bin CSV').toBe(isKgCsv(t));
+    }
+  });
+  for (const f of csvFiles) {
+    it(`readKgCsv(data/${f}) equals parseKgCsv`, () => {
+      const text = readFileSync(ROOT + 'data/' + f, 'utf8');
+      expect(readKgCsv(text)).toEqual(parseKgCsv(text));
+    });
+  }
+  it('readKgCsv equals parseKgCsv on BOM, CRLF, quotes and tones; and reads comment / ; / tab / case variants', () => {
+    const text = '﻿bank,channel,rx_freq,tx_freq,desc,spacing,tx_tone\r\n0,1,146.5,146.5,"a, ""b""",25,88.5\r\n\r\n1,2,146.6,,x,12.5,\r\n';
+    expect(readKgCsv(text)).toEqual(parseKgCsv(text));
+    const want = parseKgCsv('bank,channel,rx_freq,tx_freq,desc,spacing\n0,1,146.5,146.5,x,25\n');
+    expect(readKgCsv('# comment\nbank,channel,rx_freq,tx_freq,desc,spacing\n0,1,146.5,146.5,x,25\n')).toEqual(want);
+    expect(readKgCsv('bank;channel;rx_freq;tx_freq;desc;spacing\n0;1;146.5;146.5;x;25\n')).toEqual(want);
+    expect(readKgCsv('bank\tchannel\trx_freq\ttx_freq\tdesc\tspacing\n0\t1\t146.5\t146.5\tx\t25\n')).toEqual(want);
+    expect(readKgCsv('BANK,Channel,RX_FREQ,tx_freq,Desc,Spacing\n0,1,146.5,146.5,x,25\n')).toEqual(want);
+  });
+  it('through the Import dialog (convert) keeps spacing: the ROM equals roms/uhfcb-80ch.bin', () => {
+    const text = readFileSync(ROOT + 'data/uhfcb-80ch.csv', 'utf8');
+    const t = parseTable(text);
+    const { mapping, start } = guessMapping(t);
+    expect(mapping.format).toBe('kg2bin CSV');
+    const rows = convert(t, start, mapping, { ...opts, radio: 'saw999' });
+    expect(rows.every((r) => r.ok && r.include)).toBe(true);
+    expect(rows.map((r) => r.row)).toEqual(parseKgCsv(text));
+    const a = analyze({ ...newProject(), radio: 'saw999', zones: 2, rows: rows.map((r) => r.row) });
+    expect(a.errorCount).toBe(0);
+    expect(a.image).toEqual(new Uint8Array(readFileSync(ROOT + 'roms/uhfcb-80ch.bin')));
+  });
+  it('through convert, every row is kept as in the file and its problem is the reason', () => {
+    const t = parseTable('bank,channel,rx_freq,tx_freq,desc,spacing\n0,1,146.5,146.5,ok,25\n0,2,146.5063,146.5063,off,25\n0,89,0,0,,\n0,120,146.5,146.5,big,25\n');
+    const { mapping, start } = guessMapping(t);
+    const rows = convert(t, start, mapping, { ...opts, bank: 1, firstChannel: 5 });
+    expect(rows.map((r) => [r.row.bank, r.row.channel, r.row.rx, r.include, r.ok])).toEqual([
+      ['0', '1', '146.5', true, true], ['0', '2', '146.5063', true, true], ['0', '89', '0', true, true], ['0', '120', '146.5', true, true],
+    ]);
+    expect(rows[0].reason).toBe('');
+    expect(rows[1].reason).toMatch(/grid/);
+    expect(rows[2].reason).toMatch(/no Rx/);
+    expect(rows[3].reason).toMatch(/channel 120 out of range/);
+  });
+});
+
+describe('Zone (1-based) and bank (0-based) columns', () => {
+  it('a Zone column is 1-based', () => {
+    const { rows } = run('Zone,Channel,Frequency,Name\n1,1,146.5\n2,1,146.525\n');
+    expect(rows.map((r) => [r.row.bank, r.row.channel])).toEqual([['0', '1'], ['1', '1']]);
+    expect(rows.every((r) => r.reason === '')).toBe(true);
+  });
+  it('a Group column is a zone too; zone 0 is an error', () => {
+    const { rows } = run('Group,Channel,Frequency\n3,1,146.5\n0,2,146.5\n', { zones: 4 });
+    expect(rows[0].row).toMatchObject({ bank: '2', channel: '1' });
+    expect(rows[1]).toMatchObject({ ok: false, include: false });
+    expect(rows[1].reason).toBe('zone 0 out of range 1-4');
+  });
+  it('a bank column (generic table) stays 0-based', () => {
+    const { format, rows } = run('Bank,Channel,Frequency\n0,1,146.5\n1,1,146.525\n');
+    expect(format).toBe('Generic table');
+    expect(rows.map((r) => [r.row.bank, r.row.channel])).toEqual([['0', '1'], ['1', '1']]);
+  });
+  it('the kg2bin CSV bank column stays 0-based', () => {
+    const { rows } = run('bank,channel,rx_freq,tx_freq,desc,spacing\n1,1,146.5,146.5,,25\n');
+    expect(rows[0].row.bank).toBe('1');
+  });
+});
+
+describe('tones outside zone 1 in a table import', () => {
+  it('drops the tone with a reason; the row still imports', () => {
+    const { rows } = run('Location,Frequency,Tone\n1,146.5,88.5\n100,146.5,88.5\n');
+    expect(rows[0].row.txTone).toBe('88.5');
+    expect(rows[1].row).toMatchObject({ bank: '1', channel: '1', txTone: '' });
+    expect(rows[1]).toMatchObject({ ok: true, include: true });
+    expect(rows[1].reason).toMatch(/tone dropped: tones are supported in zone 1 only/);
   });
 });

@@ -63,3 +63,8 @@ export const JOB_NAME_MAX = 32;
 export function safeName(s: string): string {
   return (s.trim() || 'NEWJOB').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, JOB_NAME_MAX);
 }
+
+/** Download name for a built file: `<job>-<radio>.<ext>`, e.g. `NEWJOB-kg107.bin`, so the radio it was built for shows. */
+export function outName(job: string, radio: string, ext: string): string {
+  return `${safeName(job)}-${radio}.${ext}`;
+}

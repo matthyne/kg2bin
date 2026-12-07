@@ -5,6 +5,7 @@ import { Project, isBlank, zonesNeeded } from '../core/project';
 import { RADIOS, type RadioId } from '../core/rom';
 import type { Update } from './App';
 import { JOB_NAME_MAX } from './files';
+import { clearTones, countTones } from './grid';
 
 export const RADIO_LABELS: Record<RadioId, string> = {
   kg107: 'Kyodo KG107 (VHF, 1.5 MHz ref)',
@@ -14,6 +15,7 @@ export const RADIO_LABELS: Record<RadioId, string> = {
 export function RadioPanel({ p, a, update }: { p: Project; a: Analysis; update: Update }) {
   const set = (patch: Partial<Project>, coalesce = false) => update((q) => ({ ...q, ...patch }), { coalesce });
   const radio = RADIOS[p.radio];
+  const tones = radio.ctcss ? 0 : countTones(p.rows);
 
   const loadExample = (i: number) => {
     const ex = EXAMPLES[i];
@@ -54,6 +56,10 @@ export function RadioPanel({ p, a, update }: { p: Project; a: Analysis; update: 
         </label>
         {radio.note && <p class="hint">{radio.note}.</p>}
         {!radio.ctcss && <p class="hint">This radio has no CTCSS: Tx tones are not available.</p>}
+        {tones > 0 && (
+          <p class="msg bad">{tones} row{tones === 1 ? ' has' : 's have'} a Tx tone, which this radio can't use (the tone column is hidden).{' '}
+            <button onClick={() => update((q) => ({ ...q, rows: clearTones(q.rows) }))}>Clear {tones === 1 ? 'the tone' : `all ${tones} tones`}</button></p>
+        )}
         <label class="field">
           <span class="lab"><input type="checkbox" checked={p.zones === 4}
             onChange={(e) => set({ zones: (e.target as HTMLInputElement).checked ? 4 : 2 })} />

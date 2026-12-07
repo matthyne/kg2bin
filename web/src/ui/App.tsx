@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { analyze } from '../core/analyze';
-import { formatKgCsv, parseKgCsv } from '../core/csv';
+import { formatKgCsv } from '../core/csv';
+import { isKgCsv, readKgCsv } from '../core/import';
 import { isFppProject, rowsFromChl, rowsFromFppProject } from '../core/fpp';
 import { eprom } from '../core/eprom';
 import { Project, Row, isBlank, loadProjectJson, newProject } from '../core/project';
@@ -10,7 +11,7 @@ import { BuildPanel } from './BuildPanel';
 import { HelpPanel } from './HelpPanel';
 import { ReadPanel, type ReadFile } from './ReadPanel';
 import { ImportDialog, type ImportSource } from './ImportDialog';
-import { applyImport, isKgCsv, pickOpen } from './openfile';
+import { applyImport, pickOpen } from './openfile';
 import { baseName } from './readview';
 import { ChannelsPanel } from './ChannelsPanel';
 import { RADIO_LABELS, RadioPanel } from './RadioPanel';
@@ -118,7 +119,7 @@ export function App() {
       } else if (pick.kind === 'table') {
         const text = await f.text();
         if (isKgCsv(text)) {
-          const rows = parseKgCsv(text);
+          const rows = readKgCsv(text);   // same rows as the Import dialog gives a kg2bin CSV
           if (!confirmReplace()) return;
           const r = applyImport(hist.current.current, rows, 'replace', safeName(baseName(f.name)));
           replace(r.project);

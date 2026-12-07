@@ -1,14 +1,15 @@
 // Import channel lists from other tools' CSV files: CHIRP, RepeaterBook (CHIRP export),
 // RadioReference (CSV download or a table copied from the web page), a kg2bin CSV,
 // or any table with a header row (columns mapped by name, or by hand in the UI).
-import { fmtTone, parseTone as parseTableTone } from './ctcss';
-import { blankRow, type Row } from './project';
+import { analyze } from './analyze';
+import { TONE_ZONE2, fmtTone, parseTone as parseTableTone } from './ctcss';
+import { blankRow, isBlank, newProject, type Row } from './project';
 import { bestStep, fmtKHz, fmtMHz, MAX_CHANNEL, parseMHz, RADIOS, RomError, type RadioId } from './rom';
 
-export type Field = 'bank' | 'ch' | 'rx' | 'tx' | 'offset' | 'duplex' | 'tone' | 'txTone' | 'rxTone' | 'toneMode' | 'mode' | 'name';
+export type Field = 'bank' | 'zone' | 'ch' | 'rx' | 'tx' | 'offset' | 'duplex' | 'tone' | 'txTone' | 'rxTone' | 'toneMode' | 'mode' | 'name';
 
 export const FIELD_LABELS: Record<Field, string> = {
-  bank: 'Bank / zone (0-3)', ch: 'Channel number', rx: 'Rx / output frequency', tx: 'Tx / input frequency',
+  bank: 'Bank (0-3, kg2bin numbering)', zone: 'Zone (1-4)', ch: 'Channel number', rx: 'Rx / output frequency', tx: 'Tx / input frequency',
   offset: 'Offset (MHz)', duplex: 'Duplex (+ / - / split / off)', tone: 'Tone (CTCSS)', txTone: 'Tx tone',
   rxTone: 'Rx tone (CHIRP TSQL)', toneMode: 'Tone mode (CHIRP)', mode: 'Mode (FM / DMR / P25...)', name: 'Name / description',
 };
@@ -16,7 +17,8 @@ export const FIELDS = Object.keys(FIELD_LABELS) as Field[];
 
 // Header names (lower case, spaces/punctuation removed) each field is recognised by.
 const SYNONYMS: Record<Field, string[]> = {
-  bank: ['bank', 'zone', 'group'],
+  bank: ['bank'],                 // 0-based, as in a kg2bin CSV
+  zone: ['zone', 'group'],        // 1-based, as on screen
   ch: ['ch', 'chan', 'channel', 'location', 'loc', 'mem', 'memory', 'no', 'number'],
   rx: ['rx', 'frequency', 'freq', 'outputfreq', 'output', 'frequencyoutput', 'rxfreq', 'rxfrequency', 'receive', 'downlink', 'downlinkfreq'],
   tx: ['tx', 'input', 'inputfreq', 'frequencyinput', 'txfreq', 'txfrequency', 'transmit', 'uplink', 'uplinkfreq'],
@@ -31,6 +33,9 @@ const SYNONYMS: Record<Field, string[]> = {
 };
 
 export interface Mapping { format: string; header: string[]; map: Partial<Record<Field, number>> }
+
+/** Mapping format of a kg2bin CSV: its rows are imported verbatim (bank, channel, spacing and tone as in the file). */
+export const KG_FORMAT = 'kg2bin CSV';
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -55,8 +60,51 @@ export function parseTable(text: string): string[][] {
   });
 }
 
-/** Find the header row (the first row with a recognised frequency column) and map the columns. */
+const KG_KEYS = ['bank', 'channel', 'rxfreq'];
+
+/** The one kg2bin CSV detector (Open and the Import dialog both use it): the index of the first of the table's first
+ *  5 rows that has bank, channel and rx_freq columns (any case, order or delimiter), else -1. */
+export function kgHeaderRow(table: string[][]): number {
+  for (let r = 0; r < Math.min(table.length, 5); r++) {
+    const keys = table[r].map(norm);
+    if (KG_KEYS.every((k) => keys.includes(k))) return r;
+  }
+  return -1;
+}
+
+/** True when the text is a kg2bin CSV (see kgHeaderRow; `#` comment lines are skipped, as parseTable does). */
+export const isKgCsv = (text: string): boolean => kgHeaderRow(parseTable(text)) >= 0;
+
+/** The rows of a kg2bin CSV table, cells verbatim by header name: the same rows as parseKgCsv for a file it reads. */
+function kgRows(table: string[][], header: number): Row[] {
+  const keys = table[header].map(norm);
+  const get = (rec: string[], k: string) => { const i = keys.indexOf(k); return i < 0 ? '' : (rec[i] ?? '').trim(); };
+  return table.slice(header + 1).filter((rec) => rec.some((c) => c.trim())).map((rec) => ({
+    ...blankRow(), bank: get(rec, 'bank'), channel: get(rec, 'channel'), rx: get(rec, 'rxfreq'), tx: get(rec, 'txfreq'),
+    spacing: get(rec, 'spacing'), txTone: get(rec, 'txtone'), name: get(rec, 'desc'),
+  }));
+}
+
+/** Read a kg2bin CSV (Open): like parseKgCsv, but also with `#` comments, `;` or tabs, or any header case. */
+export function readKgCsv(text: string): Row[] {
+  const t = parseTable(text);
+  const h = kgHeaderRow(t);
+  if (h < 0) throw new RomError('not a kg2bin CSV (needs bank, channel and rx_freq columns)');
+  return kgRows(t, h);
+}
+
+/** Find the header row (a kg2bin CSV header, else the first row with a recognised frequency column) and map the columns. */
 export function guessMapping(table: string[][]): { mapping: Mapping; start: number } {
+  const kg = kgHeaderRow(table);
+  if (kg >= 0) {
+    const header = table[kg].map((h) => h.trim());
+    const keys = header.map(norm);
+    const map: Partial<Record<Field, number>> = {};
+    for (const [f, k] of [['bank', 'bank'], ['ch', 'channel'], ['rx', 'rxfreq'], ['tx', 'txfreq'], ['txTone', 'txtone'], ['name', 'desc']] as [Field, string][]) {
+      if (keys.includes(k)) map[f] = keys.indexOf(k);
+    }
+    return { mapping: { format: KG_FORMAT, header, map }, start: kg + 1 };
+  }
   for (let r = 0; r < Math.min(table.length, 5); r++) {
     const header = table[r].map((h) => h.trim());
     const keys = header.map(norm);
@@ -64,7 +112,7 @@ export function guessMapping(table: string[][]): { mapping: Mapping; start: numb
     const map: Partial<Record<Field, number>> = {};
     const taken = new Set<number>();
     // most specific fields first so e.g. "Frequency Input" isn't taken as the Rx column
-    for (const f of ['txTone', 'rxTone', 'toneMode', 'tx', 'rx', 'offset', 'duplex', 'tone', 'mode', 'bank', 'ch', 'name'] as Field[]) {
+    for (const f of ['txTone', 'rxTone', 'toneMode', 'tx', 'rx', 'offset', 'duplex', 'tone', 'mode', 'bank', 'zone', 'ch', 'name'] as Field[]) {
       for (const syn of SYNONYMS[f]) {
         const i = keys.findIndex((k, j) => k === syn && !taken.has(j));
         if (i >= 0) { map[f] = i; taken.add(i); break; }
@@ -73,7 +121,6 @@ export function guessMapping(table: string[][]): { mapping: Mapping; start: numb
     let format = 'Generic table';
     if (keys.includes('rtonefreq') && keys.includes('duplex')) format = 'CHIRP / RepeaterBook';
     else if (keys.includes('alphatag') || keys.includes('fcccallsign') || keys.includes('frequencyoutput')) format = 'RadioReference';
-    else if (keys.includes('bank') && keys.includes('channel') && keys.includes('rxfreq')) format = 'kg2bin CSV';
     if (format === 'CHIRP / RepeaterBook' && map.tone !== undefined) {
       map.toneMode = map.tone;      // CHIRP's "Tone" column is the tone mode (Tone / TSQL / DTCS...)
       delete map.tone;
@@ -158,11 +205,23 @@ export function applyGrid(res: Res, rxHz: number, txHz: number | null, radio: Ra
   else res.row.spacing = fmtKHz(step);
 }
 
-/** Set the Tx tone (tenths of Hz) with the radio's rules; notes when it can't be kept. */
+/** Set the Tx tone (tenths of Hz) with the radio's rules; notes when it can't be kept. Call it after applyPlacement:
+ *  a tone outside bank 0 would be a row error (the .CBN has zone 1 only), so it is dropped with a note. */
 export function applyTone(res: Res, dHz: number, radio: RadioId): void {
   if (!RADIOS[radio].ctcss) note(res, 'Sawtron 999 has no CTCSS');
   else if (res.row.tx === '') note(res, 'tone dropped: receive-only channel');
+  else if (res.row.bank !== '0') note(res, `tone dropped: ${TONE_ZONE2}`);
   else res.row.txTone = fmtTone(parseTableTone(fmtTone(dHz))!);
+}
+
+/** A kg2bin CSV: every row as in the file (as Open / parseKgCsv reads it), its problem (from analyze) as the reason.
+ *  Bank and channel come from the file, so the zone / first channel options don't apply. */
+function convertKg(table: string[][], start: number, o: ImportOptions): ImportRow[] {
+  return kgRows(table, start - 1).map((row, k) => {
+    const a = analyze({ ...newProject(), radio: o.radio, zones: 4, rows: [row] }).rows[0];
+    const reason = a.error || (a.channel === null && !isBlank(row) ? 'no Rx: placeholder, not written to the ROM' : '');
+    return { include: true, ok: true, reason, row, source: table[start + k] ?? [], mode: '' };
+  });
 }
 
 /** Place the row at linear index idx (99 channels per bank); flags banks the radio can't use. */
@@ -175,8 +234,8 @@ export function applyPlacement(res: Res, idx: number, zones: 2 | 4): void {
 }
 
 export function convert(table: string[][], start: number, mapping: Mapping, o: ImportOptions): ImportRow[] {
+  if (mapping.format === KG_FORMAT) return convertKg(table, start, o);
   const get = (r: string[], f: Field) => (mapping.map[f] !== undefined ? (r[mapping.map[f]!] ?? '').trim() : '');
-  const rxOnlyIfBlank = mapping.format === 'kg2bin CSV';   // a kg2bin CSV's blank Tx is receive only
   let next = o.bank * MAX_CHANNEL + o.firstChannel - 1;     // linear 0-based index over banks of 99
   const out: ImportRow[] = [];
   // CHIRP numbers memories from 0 on many radios: shift so the first one is channel 1
@@ -192,7 +251,7 @@ export function convert(table: string[][], start: number, mapping: Mapping, o: I
       const rxs = get(src, 'rx');
       if (!rxs) throw new RomError('no frequency');
       rxHz = freqHz(rxs);
-      txHz = rxOnlyIfBlank ? null : rxHz;
+      txHz = rxHz;
       const txs = get(src, 'tx'), dup = get(src, 'duplex').toLowerCase(), offs = get(src, 'offset');
       if (txs && !/^(0|0\.0+|-|none)$/i.test(txs)) {
         txHz = /^x/i.test(txs) ? null : freqHz(txs);
@@ -216,6 +275,7 @@ export function convert(table: string[][], start: number, mapping: Mapping, o: I
       fail(res, e.message);
     }
     if (mode && NON_FM.test(mode) && !/^(fm|nfm|fmn|wfm)$/i.test(mode)) fail(res, `mode ${mode} isn't analogue FM`);
+    let tone: number | null = null;   // applied after placement (the zone rule needs the bank)
     try {
       let d: number | null = null;
       if (mapping.map.toneMode !== undefined) {        // CHIRP: the tone frequencies only count in Tone / TSQL mode
@@ -226,9 +286,7 @@ export function convert(table: string[][], start: number, mapping: Mapping, o: I
       } else {
         d = toneCell(get(src, 'txTone') || get(src, 'tone') || get(src, 'rxTone'));
       }
-      if (d !== null) {
-        applyTone(res, d, o.radio);
-      }
+      tone = d;
     } catch (e) {
       if (!(e instanceof RomError)) throw e;
       note(res, `${e.message} (imported without a tone)`);
@@ -236,15 +294,20 @@ export function convert(table: string[][], start: number, mapping: Mapping, o: I
     // numbering: file numbers when asked and present, else sequential
     const fileNum = parseInt(get(src, 'ch'), 10);
     let idx: number;
+    // a bank column is 0-based (kg2bin numbering); a zone column is 1-based (as on screen)
+    const fb = parseInt(get(src, 'bank'), 10), fz = parseInt(get(src, 'zone'), 10);
     if (o.useFileNumbers && !Number.isNaN(fileNum)) {
-      const fb = parseInt(get(src, 'bank'), 10);
-      const b = Number.isNaN(fb) ? o.bank : fb;
+      const b = !Number.isNaN(fb) ? fb : !Number.isNaN(fz) ? fz - 1 : o.bank;
       const c = fileNum + shift;
-      idx = c < 1 ? -1 : b * MAX_CHANNEL + c - 1;
+      idx = c < 1 || b < 0 ? -1 : b * MAX_CHANNEL + c - 1;
     } else {
       idx = next;
     }
-    if (idx < 0) {
+    if (idx < 0 && o.useFileNumbers && Number.isNaN(fb) && fz < 1) {
+      fail(res, `zone ${fz} out of range 1-4`);
+    } else if (idx < 0 && o.useFileNumbers && fb < 0) {
+      fail(res, `bank ${fb} out of range 0-3`);
+    } else if (idx < 0) {
       note(res, `channel ${fileNum + shift} is outside 1..${MAX_CHANNEL}`);
       res.include = false;
     } else {
@@ -253,6 +316,7 @@ export function convert(table: string[][], start: number, mapping: Mapping, o: I
         note(res, `channel ${fileNum + shift} placed at bank ${res.row.bank} ch ${res.row.channel}`);
       }
       if (res.ok) next = idx + 1;
+      if (tone !== null) applyTone(res, tone, o.radio);
     }
     out.push(res);
   }

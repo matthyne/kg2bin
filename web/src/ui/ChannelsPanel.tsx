@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { Analysis } from '../core/analyze';
+import { NO_CTCSS, type Analysis } from '../core/analyze';
 import { TONES_DHZ, fmtTone, parseTone } from '../core/ctcss';
 import { blankRow, isBlank, type Project, type Row } from '../core/project';
-import {
-  MAX_CHANNEL, RADIOS, RX_OFFSET_HZ, STEPS_HZ, fmtKHz, fmtMHz, nearestOnGrid, parseMHz, parseStep,
-} from '../core/rom';
+import { MAX_CHANNEL, RADIOS, STEPS_HZ, fmtKHz, parseMHz, parseStep } from '../core/rom';
 import type { Update } from './App';
-import { fillRows, pasteRows, sortRows } from './grid';
+import { fillRows, pasteRows, roundRow, sortRows } from './grid';
 
 // Zones are 1-based on screen (and in pasted text); the data, `Row.bank` and the CSV, stays 0-based.
 const zoneLabel = (bank: string) => (/^\d+$/.test(bank.trim()) ? String(Number(bank) + 1) : bank.trim());
@@ -15,19 +13,6 @@ function focusCell(row: number, col: string) {
   const el = document.querySelector<HTMLElement>(`[data-row="${row}"][data-col="${col}"]`);
   el?.focus();
   if (el instanceof HTMLInputElement) el.select();
-}
-
-/** Round Rx and Tx to the channel grid: the row's spacing, or (Auto, where no step fits) 25 kHz on the KG107 and
- *  12.5 kHz on the Sawtron 999. Rx is on the grid offset by 21.6 MHz, Tx on the plain grid. */
-function roundRow(r: Row, radio: Project['radio']): Row {
-  let step = radio === 'kg107' ? 25_000 : 12_500;
-  if (r.spacing.trim() !== '') step = parseStep(r.spacing);
-  const out = { ...r };
-  const rx = parseMHz(r.rx);
-  if (rx !== null) out.rx = fmtMHz(nearestOnGrid(rx, step, RX_OFFSET_HZ));
-  const tx = parseMHz(r.tx);
-  if (tx !== null) out.tx = fmtMHz(nearestOnGrid(tx, step, 0));
-  return out;
 }
 
 const offGrid = (err: string) => /channel grid/.test(err);
@@ -102,13 +87,14 @@ export function ChannelsPanel({ p, a, update, notify, focus }: {
       if (at > 0) focusCell(visible[at - 1], col);
     }
   };
-  // A paste from a spreadsheet (tabs or several lines) fills consecutive rows from this one; plain text edits the cell.
-  const onPaste = (i: number) => (e: ClipboardEvent) => {
+  // A paste from a spreadsheet (tabs or several lines) fills consecutive rows from this one, starting at this cell's
+  // column; plain text edits the cell.
+  const onPaste = (i: number, col: keyof Row) => (e: ClipboardEvent) => {
     const text = e.clipboardData?.getData('text') ?? '';
     if (!/[\t\n]/.test(text.replace(/\r?\n$/, ''))) return;
     e.preventDefault();
     const targets = zone !== null ? visible.slice(visible.indexOf(i)) : undefined;
-    setRows((rows) => pasteRows(rows, i, text, withTone, targets, zone !== null ? String(zone) : ''));
+    setRows((rows) => pasteRows(rows, i, text, withTone, targets, zone !== null ? String(zone) : '', col));
   };
 
   const zones = Array.from({ length: nz }, (_, k) => k);
@@ -119,7 +105,7 @@ export function ChannelsPanel({ p, a, update, notify, focus }: {
       inputMode={col === 'channel' ? 'numeric' : col === 'name' ? undefined : 'decimal'}
       aria-label={`${col === 'channel' ? 'Channel' : col === 'rx' ? 'Rx MHz' : col === 'tx' ? 'Tx MHz' : 'Name'}, row ${i + 1}`}
       onInput={(e) => setRow(i, { [col]: (e.target as HTMLInputElement).value }, true)}
-      onKeyDown={onKey(i, col)} onPaste={onPaste(i)} />
+      onKeyDown={onKey(i, col)} onPaste={onPaste(i, col)} />
   );
 
   return (
@@ -194,6 +180,7 @@ export function ChannelsPanel({ p, a, update, notify, focus }: {
                     <td class="rowerr bad">{err}</td>
                     <td class="rowact">
                       {offGrid(err) && <button class="round" onClick={() => round(i)} title="Snap Rx and Tx to the nearest channel on the grid">Round</button>}
+                      {err === NO_CTCSS && <button class="round" onClick={() => setRow(i, { txTone: '' })} title="Remove this row's Tx tone (the Sawtron 999 has no CTCSS)">Clear tone</button>}
                       <button class="icon tip" onClick={() => insertAfter(i)} data-tip="Insert a blank row below" aria-label={`Insert row below row ${i + 1}`}>+</button>
                       <button class="icon tip" onClick={() => duplicate(i)} data-tip="Duplicate (next free channel number)" aria-label={`Duplicate row ${i + 1}`}>Dup</button>
                       <button class="icon tip danger" onClick={() => remove(i)} data-tip="Delete this row" aria-label={`Delete row ${i + 1}`}>×</button>
@@ -211,12 +198,9 @@ export function ChannelsPanel({ p, a, update, notify, focus }: {
       {dialog === 'fill' && <FillDialog zones={zones} start={firstBlank < 0 ? p.rows.length : firstBlank} defaultZone={zone ?? 0}
         close={() => setDialog('none')}
         apply={(at, bank, f) => {
-          setRows((rows) => {
-            const base = rows.slice();
-            if (at >= base.length) base.push(blankRow());
-            base[at] = { ...base[at], bank: String(bank) };
-            return fillRows(base, at, f);
-          });
+          // under a zone filter only visible rows are replaced (hidden rows are never touched)
+          const targets = zone !== null ? visible.filter((k) => k >= at) : undefined;
+          setRows((rows) => fillRows(rows, at, { ...f, bank: String(bank) }, targets));
           notify(`Filled ${f.count} channels`);
           setDialog('none');
         }} />}
@@ -272,7 +256,7 @@ function FillDialog({ zones, start, defaultZone, close, apply }: {
         <label class="field"><span class="lab">Start MHz</span><input class="mono" autoFocus value={f.mhz} onInput={upd('mhz')} placeholder="476.4250" inputMode="decimal" /></label>
         <label class="field"><span class="lab">Step kHz</span><input value={f.step} onInput={upd('step')} inputMode="decimal" /></label>
       </div>
-      <p class={err ? 'msg bad' : 'hint'}>{err || 'Rx = Tx (simplex). Rows from the start row on are replaced; rows are added at the end if needed.'}</p>
+      <p class={err ? 'msg bad' : 'hint'}>{err || 'Rx = Tx (simplex). Rows from the start row on are replaced (with a zone filter on, only the rows shown); rows are added at the end if needed.'}</p>
       <div class="actions">
         <button onClick={close}>Cancel</button>
         <button class="primary" disabled={!spec} onClick={() => spec && apply(Number(f.at) - 1, Number(f.zone) - 1, spec)}>Fill</button>
@@ -292,7 +276,7 @@ function PasteDialog({ withTone, start, close, apply }: {
     <Modal title="Paste rows from a spreadsheet" close={close}>
       <p class="hint">Tab-separated, one channel per line, columns in grid order: Zone (from 1), Ch, Rx MHz, Tx MHz, Spacing kHz,
         {withTone ? ' Tx tone Hz,' : ''} Name. Missing columns on the right leave those fields unchanged. You can also paste
-        straight into a grid cell.</p>
+        straight into a grid cell: it then starts at that cell's column.</p>
       <label class="field"><span class="lab">Start at row</span><input value={at} onInput={(e) => setAt((e.target as HTMLInputElement).value)} inputMode="numeric" /></label>
       <textarea rows={8} autoFocus value={txt} aria-label="Pasted rows" onInput={(e) => setTxt((e.target as HTMLTextAreaElement).value)} />
       <div class="actions">

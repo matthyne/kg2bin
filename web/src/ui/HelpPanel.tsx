@@ -14,8 +14,12 @@ export function HelpPanel() {
         <ol>
           <li><b>Radio</b>: pick the radio, name the job, and optionally load an example.</li>
           <li><b>Channels</b>: enter zone, channel, Rx and Tx. Use <i>Fill</i> for a run of channels, <i>Paste</i> or a
-            spreadsheet paste for lists, and <i>Open</i> / drop a file to import.</li>
-          <li><b>Build</b>: when it says READY, pick the EPROM part and download the <code>.bin</code>.</li>
+            spreadsheet paste for lists, and <i>Open</i> / drop a file to import. A spreadsheet paste into a cell starts at
+            that cell's column (a column of Rx values pasted into Rx fills Rx); the Paste dialog starts at Zone. With a zone
+            filter on, Paste and Fill only change the rows shown.</li>
+          <li><b>Build</b>: check the radio it shows, and when it says READY pick the EPROM part and download the
+            <code>.bin</code>. The file name says which radio it is for: <code>&lt;job&gt;-kg107.bin</code> or{' '}
+            <code>&lt;job&gt;-saw999.bin</code> (and <code>&lt;job&gt;-kg107.cbn</code> for tones).</li>
           <li><b>Read</b>: open an image (a <code>.bin</code> dumped from a radio) to see its channels, then download a CSV
             or load it into the editor.</li>
         </ol>
@@ -26,7 +30,8 @@ export function HelpPanel() {
           <li><b>Sawtron 999</b>: UHF. Reference 6 MHz. No tones. Kyodo's UNIPROG3 calls this type "KG109", so a KG109 is
             the same as a Sawtron 999 here.</li>
         </ul>
-        <p>Rx is the Tx frequency plus 21.6 MHz (the radio's IF offset), so the grid for Rx is shifted by 21.6 MHz.</p>
+        <p>Rx and Tx are set separately (this is not a repeater shift). The receive synthesiser runs 21.6 MHz below the Rx
+          frequency (the radio's first IF), so the Rx channel grid is offset by 21.6 MHz from the Tx grid.</p>
 
         <h3>Zones</h3>
         <ul>
@@ -44,7 +49,8 @@ export function HelpPanel() {
           <li><b>Auto</b> (blank spacing) picks a step that puts both Rx and Tx on the grid. It prefers 25, then 12.5, 10, 5 and
             finally 30 kHz. The step it chose is shown in grey.</li>
           <li>A frequency that fits no step is an error. It is never changed silently. The <b>Round</b> button on that row
-            moves it to the nearest grid frequency, when you ask for it.</li>
+            moves it to the nearest grid frequency, when you ask for it. With Auto spacing, an Rx that is already on a grid
+            stays put and Tx is rounded to that step.</li>
           <li><b>Tx blank = receive only.</b> (WebFPP calls that "X"; its blank Tx means simplex, which importers turn into
             Tx = Rx.)</li>
           <li>The name column is kept in the project and the CSV. It is not stored in the EPROM.</li>
@@ -52,7 +58,10 @@ export function HelpPanel() {
 
         <h3 id="help-ctcss">CTCSS tones</h3>
         <ul>
-          <li>Tones are <b>Tx only</b>, <b>KG107 only</b> and <b>zone 1 only</b>. A tone in another zone is an error.</li>
+          <li>Tones are <b>Tx only</b>, <b>KG107 only</b> and <b>zone 1 only</b>. A tone in another zone is an error
+            ("tones are supported in zone 1 only"); importers drop it with that reason.</li>
+          <li>On the Sawtron 999 the tone column is hidden and a row with a tone is an error. Use <b>Clear tone</b> on the
+            row, or <b>Clear all tones</b> on the Radio tab.</li>
           <li>They are not in the channel EPROM. They go in a separate 611-byte <code>.CBN</code> file for the CTCSS option
             board (07-QCT). The Build tab offers it when a channel has a tone.</li>
           <li>The format matches Kyodo's UNIPROG3 byte for byte (checked on its own output; see{' '}
@@ -72,7 +81,10 @@ export function HelpPanel() {
         <ul>
           <li><b>.json</b>: a WebCPSkg project, or a WebFPP project (goes to the Import dialog).</li>
           <li><b>.csv</b> / <b>.txt</b>: a kg2bin CSV (<code>bank, channel, rx_freq, tx_freq, ...</code>) opens directly. Any other
-            table (CHIRP, RepeaterBook, RadioReference, a spreadsheet) goes to the Import dialog, where you map the columns.</li>
+            table (CHIRP, RepeaterBook, RadioReference, a spreadsheet) goes to the Import dialog, where you map the columns.
+            A kg2bin CSV chosen, dropped or pasted in the Import dialog is taken exactly as in the file (spacing included).</li>
+          <li>In an import, a <b>Zone</b> (or Group) column counts from 1, like the grid; a <b>bank</b> column counts from 0,
+            like the kg2bin CSV.</li>
           <li><b>.CHL</b>: FM900 channel files go to the Import dialog. A <code>.JOB</code> beside it is ignored.</li>
           <li><b>.bin</b>: opens the Read tab.</li>
           <li>From WebFPP and FM900 files only the channels are kept: number, Rx, Tx, CTCSS tone (if it is a KG107 tone) and name.
@@ -83,8 +95,8 @@ export function HelpPanel() {
 
         <h3>Reading an image</h3>
         <ul>
-          <li>Accepts 2 KB (zone 1 only), 8 KB, or 16 to 64 KB (repeated copies; if the copies differ, the first is used and it
-            says so).</li>
+          <li>Accepts 2 KB (zone 1 only), 8 KB, or 16, 32 or 64 KB (repeated copies; if the copies differ, the first is used
+            and it says so).</li>
           <li>The radio type is detected from the image. Choose it yourself if it can't tell.</li>
           <li>A slot whose Rx and Tx dividers differ, or that is otherwise damaged, is flagged and not loaded.</li>
           <li>A ROM holds no names or tones, so a loaded image has none.</li>

@@ -67,15 +67,15 @@ export function rowsFromFppRows(rows: FppRow[], o: FppOptions): ImportRow[] {
       res.ok = false;
       res.include = false;
     }
+    applyPlacement(res, Math.max(num, 1) - 1, o.zones);
     const code = (r.ctcss ?? '').trim();
-    if (code) {
+    if (code) {   // after placement: applyTone drops a tone outside zone 1
       const d = dHzFromLetter(code);
       const msg = d === null ? `unknown CTCSS code ${code}: tone not imported` : '';
       if (d !== null) {
         applyTone(res, d, o.radio);
       } else res.reason = res.reason ? `${res.reason}; ${msg}` : msg;
     }
-    applyPlacement(res, Math.max(num, 1) - 1, o.zones);
     return res;
   });
 }

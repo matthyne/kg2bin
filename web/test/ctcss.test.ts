@@ -69,7 +69,7 @@ describe('buildCbn matches UNIPROG3', () => {
     expect(buildCbn([ch])).toEqual(new Uint8Array(CBN_SIZE).fill(0xff));
   });
 
-  it('refuses a tone in zone 2', () => {
+  it('refuses a tone outside zone 1', () => {
     const ch: Channel = { bank: 1, channel: 5, rxHz: 146_500_000, txHz: 146_500_000, stepHz: 25_000, name: '', txToneDHz: 1230 };
     expect(() => buildCbn([ch])).toThrow(RomError);
   });
@@ -92,9 +92,11 @@ describe('analyze cbn', () => {
     expect(a.cbn).toBeNull();
   });
 
-  it('a tone in zone 2 is a row error', () => {
-    const a = analyze({ ...newProject(), rows: [row({ channel: '1' }), row({ bank: '1', channel: '1', txTone: '123' })] });
-    expect(a.rows[1].error).toBe("tones in zone 2 aren't supported yet");
+  it('a tone outside zone 1 is a row error that says zone 1 only', () => {
+    const a = analyze({ ...newProject(), zones: 4, rows: [row({ channel: '1' }), row({ bank: '1', channel: '1', txTone: '123' }),
+      row({ bank: '2', channel: '1', txTone: '123' })] });
+    expect(a.rows[1].error).toBe('tones are supported in zone 1 only');
+    expect(a.rows[2].error).toBe('tones are supported in zone 1 only');
     expect(a.image).toBeNull();
     expect(a.cbn).toBeNull();
   });

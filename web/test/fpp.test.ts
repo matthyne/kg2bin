@@ -31,6 +31,12 @@ describe('WebFPP import', () => {
     expect(r[1].row).toMatchObject({ tx: '147.0000', txTone: '173.8' });
     expect(r[1].reason).toBe('');
   });
+  it('drops a tone outside zone 1 with a reason (tones are zone 1 only)', () => {
+    const r = rowsFromFppRows([{ num: '100', rx: '147.0000', tx: '', ctcss: '1' }], kg)[0];
+    expect(r.row).toMatchObject({ bank: '1', channel: '1', txTone: '' });
+    expect(r).toMatchObject({ ok: true, include: true });
+    expect(r.reason).toBe('tone dropped: tones are supported in zone 1 only');
+  });
   it('drops tones on the Sawtron 999 with a reason', () => {
     const r = rowsFromFppRows([{ num: '1', rx: '476.4250', tx: '', ctcss: 'W' }], saw)[0];
     expect(r.row.txTone).toBe('');
