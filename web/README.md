@@ -52,7 +52,7 @@ counted in the footer.
 ## Channels tab
 
 One row per channel: zone (shown from 1; the CSV and project file number banks from 0), channel 1-99, Rx and Tx MHz (blank Tx =
-receive only), spacing (Auto shows the step it picked, greyed), Tx tone (KG107 only) and a name (not stored in the radio).
+receive only), Offset MHz (Tx minus Rx, display only, blank on simplex / receive only; also on the Read tab), spacing (Auto shows the step it picked, greyed), Tx tone (KG107 only) and a name (not stored in the radio).
 Each row shows its own problem. A row whose frequency is off the channel grid gets a Round button; nothing is rounded silently
 (with Auto spacing an Rx that is on a grid keeps its place and Tx is rounded to that step). On the Sawtron 999 the tone column
 is hidden, so a row with a tone gets a Clear tone button (the Radio tab also offers to clear all tones).

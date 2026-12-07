@@ -4,7 +4,7 @@ import { isBlank, zonesNeeded, type Project } from '../core/project';
 import { readImage } from '../core/readimg';
 import type { Update } from './App';
 import { download, pickFiles, readBytes, safeName } from './files';
-import { baseName, groupByZone, readCsv } from './readview';
+import { baseName, groupByZone, offsetText, readCsv } from './readview';
 
 export interface ReadFile { name: string; data: Uint8Array }
 
@@ -105,7 +105,7 @@ export function ReadPanel({ p, img, setImg, update, notify, goTo }: {
         <section class="card wide">
           <div class="gridwrap">
             <table class="grid readonly">
-              <thead><tr><th>Zone</th><th>Ch</th><th>Rx MHz</th><th>Tx MHz</th><th>Spacing kHz</th><th>Problem</th></tr></thead>
+              <thead><tr><th>Zone</th><th>Ch</th><th>Rx MHz</th><th>Tx MHz</th><th>Offset MHz</th><th>Spacing kHz</th><th>Problem</th></tr></thead>
               <tbody>
                 {zones.flatMap((z) => z.slots.map((s, k) => (
                   <tr class={s.problem ? 'err' : ''}>
@@ -113,6 +113,7 @@ export function ReadPanel({ p, img, setImg, update, notify, goTo }: {
                     <td class="mono">{s.channel}</td>
                     <td class="mono">{s.rxHz === null ? '' : fmtMHz(s.rxHz)}</td>
                     <td class="mono">{s.problem ? '' : s.txHz === null ? 'Rx only' : fmtMHz(s.txHz)}</td>
+                    <td class="mono">{s.problem ? '' : offsetText(s.rxHz, s.txHz)}</td>
                     <td class="mono">{s.stepHz === null ? '' : fmtKHz(s.stepHz)}</td>
                     <td>{s.problem}</td>
                   </tr>

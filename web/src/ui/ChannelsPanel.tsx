@@ -4,7 +4,7 @@ import { TONES_DHZ, fmtTone, parseTone } from '../core/ctcss';
 import { blankRow, isBlank, type Project, type Row } from '../core/project';
 import { MAX_CHANNEL, RADIOS, STEPS_HZ, fmtKHz, parseMHz, parseStep } from '../core/rom';
 import type { Update } from './App';
-import { fillRows, pasteRows, roundRow, sortRows } from './grid';
+import { fillRows, pasteRows, roundRow, rowOffset, sortRows } from './grid';
 
 // Zones are 1-based on screen (and in pasted text); the data, `Row.bank` and the CSV, stays 0-based.
 const zoneLabel = (bank: string) => (/^\d+$/.test(bank.trim()) ? String(Number(bank) + 1) : bank.trim());
@@ -132,7 +132,9 @@ export function ChannelsPanel({ p, a, update, notify, focus }: {
           <table class="grid chgrid">
             <thead>
               <tr>
-                <th>#</th><th>Zone</th><th>Ch</th><th>Rx MHz</th><th>Tx MHz</th><th>Spacing kHz</th>
+                <th>#</th><th>Zone</th><th>Ch</th><th>Rx MHz</th><th>Tx MHz</th>
+                <th class="help" title="Repeater offset: Tx minus Rx, in MHz. Shown for convenience; change it by editing Tx.">Offset MHz</th>
+                <th>Spacing kHz</th>
                 {withTone && <th>Tx tone Hz</th>}
                 <th>Name</th><th>Problem</th><th />
               </tr>
@@ -164,6 +166,7 @@ export function ChannelsPanel({ p, a, update, notify, focus }: {
                     <td>{text(i, 'channel', r, 'num mono')}</td>
                     <td>{text(i, 'rx', r, 'freq mono', '146.5000')}</td>
                     <td>{text(i, 'tx', r, 'freq mono', 'Rx only')}</td>
+                    <td class="offset mono">{rowOffset(r)}</td>
                     <td><select class={stepVal === '' ? 'auto' : ''} data-row={i} data-col="spacing" value={stepVal} aria-label={`Spacing, row ${i + 1}`}
                       onChange={(e) => setRow(i, { spacing: (e.target as HTMLSelectElement).value })}>
                       <option value="">{auto !== null ? `Auto (${fmtKHz(auto)})` : 'Auto'}</option>

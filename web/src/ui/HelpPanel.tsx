@@ -44,6 +44,8 @@ export function HelpPanel() {
 
         <h3>Frequencies and spacing</h3>
         <ul>
+          <li>The <b>Offset MHz</b> column on the Channels and Read tabs shows the repeater offset (Tx minus Rx, e.g. −0.6 or
+            +1.6), blank on simplex and receive-only channels. It is for reference only: change the offset by editing Tx.</li>
           <li>A frequency has to sit exactly on the synthesiser's channel grid. Allowed steps are 5, 10, 12.5, 25 and 30 kHz.
             One spacing per channel, used for both Rx and Tx.</li>
           <li><b>Auto</b> (blank spacing) picks a step that puts both Rx and Tx on the grid. It prefers 25, then 12.5, 10, 5 and

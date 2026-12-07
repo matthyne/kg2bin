@@ -5,7 +5,7 @@ import { readImage } from '../src/core/readimg';
 import { parseKgCsv } from '../src/core/csv';
 import { analyze } from '../src/core/analyze';
 import { newProject } from '../src/core/project';
-import { groupByZone, readCsv, baseName } from '../src/ui/readview';
+import { groupByZone, offsetText, readCsv, baseName } from '../src/ui/readview';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const load = (p: string) => new Uint8Array(readFileSync(ROOT + p));
@@ -38,5 +38,16 @@ describe('baseName', () => {
   it('drops the extension', () => {
     expect(baseName('a/b.c.BIN')).toBe('b.c');
     expect(baseName('x')).toBe('x');
+  });
+});
+
+describe('offsetText (repeater offset column)', () => {
+  it('Tx minus Rx in MHz, signed with a real minus; blank on simplex and receive only', () => {
+    expect(offsetText(146_700_000, 146_100_000)).toBe('−0.6');
+    expect(offsetText(476_425_000, 477_175_000)).toBe('+0.75');
+    expect(offsetText(433_025_000, 434_625_000)).toBe('+1.6');
+    expect(offsetText(146_500_000, 146_500_000)).toBe('');
+    expect(offsetText(146_500_000, null)).toBe('');
+    expect(offsetText(null, 146_500_000)).toBe('');
   });
 });

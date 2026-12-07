@@ -1,4 +1,5 @@
 // DOM-free helpers for the Read tab.
+import { shiftText } from '../core/cheatsheet';
 import { formatKgCsv } from '../core/csv';
 import type { Channel, Slot } from '../core/rom';
 
@@ -30,4 +31,11 @@ export function readCsv(slots: Slot[]): string {
 export function baseName(name: string): string {
   const f = name.split(/[\\/]/).pop() ?? name;
   return f.replace(/\.[^.]*$/, '') || f;
+}
+
+/** Repeater offset for display: Tx minus Rx in MHz ('+0.6', '−5'); '' on simplex, receive only or no Rx.
+ *  Display only: the radio stores Rx and Tx, never the offset. */
+export function offsetText(rxHz: number | null, txHz: number | null): string {
+  if (rxHz === null || txHz === null || rxHz === txHz) return '';
+  return shiftText(rxHz, txHz).replace('\u2013', '\u2212');
 }

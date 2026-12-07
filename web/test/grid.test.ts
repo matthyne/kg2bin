@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { blankRow, type Row } from '../src/core/project';
-import { clearTones, countTones, fillRows, pasteRows, roundRow, sortRows } from '../src/ui/grid';
+import { clearTones, countTones, fillRows, pasteRows, roundRow, rowOffset, sortRows } from '../src/ui/grid';
 
 const row = (o: Partial<Row>): Row => ({ ...blankRow(), ...o });
 
@@ -150,5 +150,17 @@ describe('roundRow', () => {
   });
   it('a set spacing wins', () => {
     expect(roundRow(row({ rx: '146.5130', tx: '146.5130', spacing: '12.5' }), 'kg107')).toMatchObject({ rx: '146.5125', tx: '146.5125' });
+  });
+});
+
+describe('rowOffset (Channels grid offset column)', () => {
+  it('from the typed Rx / Tx; blank when either is missing or not a number', () => {
+    const r = (rx: string, tx: string) => ({ ...blankRow(), rx, tx });
+    expect(rowOffset(r('146.7', '146.1'))).toBe('−0.6');
+    expect(rowOffset(r('439.4', '434.4'))).toBe('−5');
+    expect(rowOffset(r('146.5', '146.5'))).toBe('');
+    expect(rowOffset(r('146.5', ''))).toBe('');
+    expect(rowOffset(r('', '146.5'))).toBe('');
+    expect(rowOffset(r('abc', '146.5'))).toBe('');
   });
 });

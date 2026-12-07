@@ -175,7 +175,8 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   `grid.ts` (DOM-free `sortRows`; `fillRows(rows, at, {..., bank?}, targets?)` and `pasteRows(rows, at, text, withTone, targets?,
   newBank, from = 'bank')`: optional `targets` = visible row indices so Fill / Paste under a zone filter never touch hidden rows,
   `from` = start column (the Paste dialog uses 'bank'); `roundRow` (row spacing, else with Auto the `bestStep(rx, null)` so a valid
-  Rx never moves, else 25 kHz kg107 / 12.5 kHz saw999; Rx on the 21.6 MHz-offset grid, Tx on the plain grid); `countTones` /
+  Rx never moves, else 25 kHz kg107 / 12.5 kHz saw999; Rx on the 21.6 MHz-offset grid, Tx on the plain grid); `rowOffset(row)` (Offset MHz column, display only, from typed Rx/Tx via `readview.offsetText`, which reuses
+  `cheatsheet.shiftText` with a real minus; also the Read tab's column); `countTones` /
   `clearTones` (RadioPanel shows "N rows have a Tx tone... Clear all N tones" on saw999); `test/grid.test.ts`).
 - Open / Import / Save / Export: `ui/openfile.ts` (DOM-free: `pickOpen` chooses .bin > .chl > .json > .csv/.txt/.tsv > .job,
   `applyImport(p, rows, 'replace'|'append', name?)` -> `{project, zonesTurnedOn}`; `test/openfile.test.ts`). `App.openFiles`: `.bin` -> Read tab;

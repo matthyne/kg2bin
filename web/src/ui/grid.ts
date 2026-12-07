@@ -1,6 +1,7 @@
 // DOM-free helpers for the Channels grid (tested in test/grid.test.ts).
 // Zones are 1-based on screen and in pasted text; the data (Row.bank) stays 0-based.
 import { blankRow, isBlank, type Project, type Row } from '../core/project';
+import { offsetText } from './readview';
 import { RADIOS, RX_OFFSET_HZ, bestStep, fmtMHz, nearestOnGrid, parseMHz, parseStep } from '../core/rom';
 
 const num = (s: string): number => (/^[+-]?\d+$/.test(s.trim()) ? Number(s.trim()) : Infinity);
@@ -99,4 +100,13 @@ export function pasteRows(
     out[idx] = r;
   });
   return out;
+}
+
+/** The Offset column: from the row's typed Rx / Tx, '' if either is blank or not a frequency. */
+export function rowOffset(r: Row): string {
+  try {
+    return offsetText(parseMHz(r.rx), parseMHz(r.tx));
+  } catch {
+    return '';
+  }
 }
