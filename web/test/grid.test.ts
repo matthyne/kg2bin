@@ -80,6 +80,10 @@ describe('pasteRows', () => {
     const out = pasteRows([row({ bank: '0' })], 0, '2\t1\t100\n2\t2\t101', true, [0], '0');
     expect(out.map((r) => r.bank)).toEqual(['1', '1']);
   });
+  it('without targets an empty zone cell clears the bank like any other empty cell', () => {
+    const out = pasteRows([row({ bank: '1', channel: '1' })], 0, '\t5\t100');
+    expect(out[0]).toMatchObject({ bank: '', channel: '5', rx: '100' });
+  });
   it('keeps a non-numeric zone as typed so analysis flags it', () => {
     expect(pasteRows([row({})], 0, 'x\t1')[0].bank).toBe('x');
   });

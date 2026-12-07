@@ -94,7 +94,7 @@ export function ChannelsPanel({ p, a, update, notify }: {
     const text = e.clipboardData?.getData('text') ?? '';
     if (!/[\t\n]/.test(text.replace(/\r?\n$/, ''))) return;
     e.preventDefault();
-    const targets = visible.slice(visible.indexOf(i));
+    const targets = zone !== null ? visible.slice(visible.indexOf(i)) : undefined;
     setRows((rows) => pasteRows(rows, i, text, withTone, targets, zone !== null ? String(zone) : ''));
   };
 
@@ -209,7 +209,7 @@ export function ChannelsPanel({ p, a, update, notify }: {
         }} />}
       {dialog === 'paste' && <PasteDialog withTone={withTone} start={firstBlank < 0 ? p.rows.length : firstBlank} close={() => setDialog('none')}
         apply={(at, txt) => {
-          const targets = visible.filter((k) => k >= at);
+          const targets = zone !== null ? visible.filter((k) => k >= at) : undefined;
           setRows((rows) => pasteRows(rows, at, txt, withTone, targets, zone !== null ? String(zone) : ''));
           setDialog('none');
         }} />}
