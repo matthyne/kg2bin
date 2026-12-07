@@ -21,7 +21,7 @@ against `python3 -m kg2bin read` (skipped if `python3` is missing).
 Other core modules: `project.ts` (project model, JSON load), `analyze.ts` (row checks and ROM build),
 `csv.ts` (kg2bin CSV import/export, optional `tx_tone` column), `ctcss.ts` (KG107 tone table, UNIPROG3 tone codes and the `.CBN` builder `buildCbn`, checked
 byte for byte against UNIPROG3's output in `tests/fixtures/uniprog3/`; see `docs/CTCSS-FORMAT.md`) and
-`eprom.ts` (2764/27128/27256/27512 images), `import.ts` (CHIRP / RepeaterBook / RadioReference / generic CSV
+`eprom.ts` (2716-27512 parts, zones repeated to fill), `import.ts` (CHIRP / RepeaterBook / RadioReference / generic CSV
 import, exact Hz, 99 channels per bank overflowing into the next) and `fpp.ts` (WebFPP projects and FM900 `.CHL` files).
 
 ## App shell
@@ -58,14 +58,15 @@ the filter on, Paste and Fill change only the rows shown; extra rows are added a
 ## Build tab
 
 The tab shows the radio the image is for (e.g. "Radio: Sawtron 999 / Kyodo KG109 (UHF, 6 MHz ref)"). Not ready: lists each row
-with a problem; click one to jump to it on the Channels tab. Ready: pick the EPROM (2764, 27128, 27256, 27512; the 8 KB image is
-repeated to fill it), then Download .BIN (`<job>-kg107.bin` or `<job>-saw999.bin`). The `minipro` part name is shown. A KG107 job
+with a problem; click one to jump to it on the Channels tab. Ready: pick the EPROM (2716, 2732, 2764, 27128, 27256, 27512). Each zone
+is 2 KB; the zones the job uses are repeated to fill the chip (zone 1 in every 2 KB block, zones 1-2 in every 4 KB block, or the
+8 KB image), so a bigger chip works whatever its extra address lines are set to. A chip too small for the job is refused, then Download .BIN (`<job>-kg107.bin` or `<job>-saw999.bin`). The `minipro` part name is shown. A KG107 job
 with Tx tones on zone 1 also offers Download .CBN (`<job>-kg107.cbn`) for UNIPROG3; it is experimental (checked against UNIPROG3, not
 yet on a radio). The Sawtron 999 has no CTCSS, so no .CBN.
 
 ## Read tab
 
-Open or drop a `.bin` (2, 8, 16, 32 or 64 KB). The radio is detected from the reference divider; if it can't be, choose it
+Open or drop a `.bin` (2, 4, 8, 16, 32 or 64 KB; repeated copies are read once). The radio is detected from the reference divider; if it can't be, choose it
 from the list. The table shows every slot by zone with any problem (a corrupt record is flagged and left out). Download CSV gives
 the kg2bin CSV (no names or tones: an image doesn't hold them). Load into editor replaces the project (after a confirm; Undo
 brings it back), sets the radio, and turns on 4 zones, with a message, if the image uses zones 3-4.

@@ -72,8 +72,14 @@ export function HelpPanel() {
 
         <h3>EPROM parts</h3>
         <ul>
-          <li>The default is <b>2764</b> (8 KB), the size of the image. For 27128, 27256 or 27512 the 8 KB image is repeated
-            to fill the chip.</li>
+          <li>Choose the part your radio takes: <b>2716</b> (2 KB, zone 1 only; what the stock VHF KG107 appears to use),{' '}
+            <b>2732</b> (4 KB, zones 1-2), <b>2764</b> (8 KB, all four zones; the default), or a 27128, 27256 or 27512.</li>
+          <li>Each zone is 2 KB. If the job uses fewer zones than the chip holds, the zones it uses are repeated to fill the
+            chip (zone 1 in every 2 KB block, or zones 1-2 in every 4 KB block). The radio then finds the channels whatever
+            the chip's extra address lines are set to, for example a 2764 in a radio built for a 2716.</li>
+          <li>A chip too small for the job (a 2716 with channels in zone 2) is refused on the Build tab.</li>
+          <li>2716 and 2732 are 24-pin parts; the others are 28-pin. Older 2716/2732 chips need a 21-25 V programming
+            voltage that some programmers can't supply.</li>
           <li>The Build tab shows a <code>minipro</code> part name. How you program the chip is up to you.</li>
         </ul>
 
@@ -95,8 +101,8 @@ export function HelpPanel() {
 
         <h3>Reading an image</h3>
         <ul>
-          <li>Accepts 2 KB (zone 1 only), 8 KB, or 16, 32 or 64 KB (repeated copies; if the copies differ, the first is used
-            and it says so).</li>
+          <li>Accepts 2, 4, 8, 16, 32 or 64 KB. Repeated copies are read once (zone 1 in every 2 KB, zones 1-2 in every 4 KB,
+            or the 8 KB image repeated); if a larger chip's 8 KB copies differ, the first is used and it says so.</li>
           <li>The radio type is detected from the image. Choose it yourself if it can't tell.</li>
           <li>A slot whose Rx and Tx dividers differ, or that is otherwise damaged, is flagged and not loaded.</li>
           <li>A ROM holds no names or tones, so a loaded image has none.</li>

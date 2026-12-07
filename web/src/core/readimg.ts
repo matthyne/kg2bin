@@ -1,5 +1,5 @@
-// Read an EPROM image (2, 8, 16, 32 or 64 KB) into Slots and grid Rows.
-import { splitBanks } from './eprom';
+// Read an EPROM image (2, 4, 8, 16, 32 or 64 KB) into Slots and grid Rows.
+import { EPROMS } from './eprom';
 import { blankRow, type Row } from './project';
 import {
   EMPTY, RADIOS, ROM_SIZE, RomError, detectXtl, fmtKHz, fmtMHz, readRom,
@@ -16,22 +16,25 @@ export interface ReadResult {
   problems: string[];
 }
 
+/** True if data is copies of its first `period` bytes. */
+function repeats(data: Uint8Array, period: number): boolean {
+  if (data.length % period) return false;
+  for (let i = period; i < data.length; i++) if (data[i] !== data[i - period]) return false;
+  return true;
+}
+
 export function readImage(data: Uint8Array, radio?: RadioId): ReadResult {
   const problems: string[] = [];
-  let img: Uint8Array;
-  let mirrored = false;
-  if (data.length === 2048) {
-    img = new Uint8Array(ROM_SIZE).fill(EMPTY);   // bank 0 only
-    img.set(data, 0);
-  } else if (data.length === ROM_SIZE) {
-    img = data;
-  } else {
-    const sp = splitBanks(data);
-    if (!sp) throw new RomError(`${data.length} bytes is not an EPROM image size (2, 8, 16, 32 or 64 KB)`);
-    img = sp.banks[0];
-    mirrored = sp.mirrored;
-    if (!mirrored) problems.push('the 8 KB copies differ: showing the first');
+  if (!EPROMS.some((e) => e.size === data.length)) {
+    throw new RomError(`${data.length} bytes is not an EPROM image size (2, 4, 8, 16, 32 or 64 KB)`);
   }
+  // A chip built for a job with fewer zones holds those zones repeated (see eprom.ts chipImage):
+  // read the smallest repeating block (2 KB = zone 1, 4 KB = zones 1-2, 8 KB = all four).
+  const period = [0x800, 0x1000, ROM_SIZE].find((p) => p <= data.length && repeats(data, p));
+  const img = new Uint8Array(ROM_SIZE).fill(EMPTY);
+  img.set(data.subarray(0, period ?? ROM_SIZE), 0);
+  const mirrored = period !== undefined && period < data.length;
+  if (period === undefined) problems.push('the 8 KB copies differ: showing the first');
 
   const xtlHz = radio ? RADIOS[radio].xtlHz : detectXtl(img);
   const id: RadioId | null = radio ?? (Object.values(RADIOS).find((r) => r.xtlHz === xtlHz)?.id ?? null);

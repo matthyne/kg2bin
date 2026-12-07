@@ -1,5 +1,6 @@
 import type { Analysis } from '../core/analyze';
-import { EPROMS, eprom, expandImage, type EpromPart } from '../core/eprom';
+import { EPROMS, chipImage, chipNote, eprom, zonesUsed, type EpromPart } from '../core/eprom';
+import { RomError } from '../core/rom';
 import type { Project } from '../core/project';
 import type { Tab, Update } from './App';
 import { download, outName } from './files';
@@ -37,6 +38,14 @@ export function BuildPanel({ p, a, update, notify, goTo, goToRow }: {
   }
 
   const bin = outName(p.name, p.radio, 'bin');
+  const used = zonesUsed(a.channels);
+  let chipData: Uint8Array | null = null;
+  let chipErr = '';
+  try { chipData = chipImage(a.image, chip.part, used); } catch (e) {
+    if (!(e instanceof RomError)) throw e;
+    chipErr = e.message;
+  }
+  const note = chipNote(chip.part, used);
   const cbn = outName(p.name, p.radio, 'cbn');
   return (
     <div class="panel build">
@@ -50,17 +59,20 @@ export function BuildPanel({ p, a, update, notify, goTo, goToRow }: {
             const v = (e.target as HTMLSelectElement).value as EpromPart;
             update((q) => ({ ...q, eprom: v === '2764' ? undefined : v }));
           }}>
-            {EPROMS.map((e) => <option value={e.part}>{e.part} ({e.size / 1024} KB)</option>)}
+            {EPROMS.map((e) => <option value={e.part}>{e.part} ({e.size / 1024} KB, {e.pins}-pin)</option>)}
           </select>
         </label>
         <div class="actions left">
-          <button class="primary" onClick={() => { download(bin, expandImage(a.image!, chip.part)); notify(`Saved ${bin} (${chip.part})`); }}>
+          <button class="primary" disabled={!chipData} title={chipErr || undefined}
+            onClick={() => { download(bin, chipData!); notify(`Saved ${bin} (${chip.part})`); }}>
             Download .BIN</button>
           {a.cbn && (
             <button onClick={() => { download(cbn, a.cbn!); notify(`Saved ${cbn}`); }}>Download .CBN</button>
           )}
         </div>
-        <p class="hint">{bin}: {chip.size} bytes. minipro part: <code>{chip.minipro}</code></p>
+        {chipErr
+          ? <p class="msg bad">{chipErr}: choose a larger EPROM.</p>
+          : <p class="hint">{bin}: {chip.size} bytes{note ? ` (${note})` : ''}. minipro part: <code>{chip.minipro}</code></p>}
         {a.cbn && (
           <p class="hint">{cbn} holds the Tx tones for UNIPROG3. Experimental: checked against UNIPROG3, not yet on a radio.{' '}
             <button class="linkish" onClick={() => { goTo('help'); setTimeout(() => document.getElementById('help-ctcss')?.scrollIntoView(), 50); }}>About CTCSS</button></p>

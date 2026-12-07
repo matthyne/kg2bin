@@ -34,8 +34,8 @@ export function ReadPanel({ p, img, setImg, update, notify, goTo }: {
       <div class="panel read">
         <section class="card wide empty">
           <h2>Read an EPROM image</h2>
-          <p>Open a <code>.bin</code> read from a radio's EPROM to decode it into a channel list. 2 KB (zone 1 only), 8 KB,
-            and 16, 32 and 64 KB images (the 8 KB image repeated) are accepted.</p>
+          <p>Open a <code>.bin</code> read from a radio's EPROM to decode it into a channel list. 2, 4, 8, 16, 32 and 64 KB images
+            are accepted. A chip holding repeated copies (zone 1 in every 2 KB, or zones 1-2 in every 4 KB) is read once.</p>
           <p><button class="primary" onClick={open}>Open .bin…</button></p>
           <p class="hint">You can also drop the file anywhere on the page.</p>
         </section>

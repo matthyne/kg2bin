@@ -107,8 +107,9 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
 - `web/test/ctcss.test.ts` — `buildCbn` == UNIPROG3's `.CBN` for every job in `tests/fixtures/uniprog3/`.
 - `web/src/core/csv.ts` — `parseKgCsv` (header-matched, any column order, optional `tx_tone`) and
   `formatKgCsv` (byte-identical to `kg2bin read --csv`; `tx_tone` column only if a tone is set).
-- `web/src/core/readimg.ts` — `readImage(data, radio?)`: 2 KB (bank 0, padded with 0xFF) / 8 KB / 16-64 KB
-  (`splitBanks`; `mirrored` if all 8 KB copies equal, else first copy + problem). Radio from `detectXtl`
+- `web/src/core/readimg.ts` — `readImage(data, radio?)`: any `EPROMS` size (2/4/8/16/32/64 KB). Reads the smallest repeating
+  block (2 KB = zone 1, 4 KB = zones 1-2, else 8 KB; padded to 8 KB with 0xFF); `mirrored` if that block repeats; a >8 KB
+  image that doesn't repeat -> first 8 KB + problem "the 8 KB copies differ: showing the first". Radio from `detectXtl`
   unless given; undetectable -> radio null, no slots, problem "can't tell the radio type: choose it".
   `rows` = good slots only (txTone/name ''); corrupt slots stay in `slots` with `problem`. Bad size -> `RomError`.
 - `web/src/core/import.ts` — adapted from WebFPP: `parseTable`, `guessMapping` (CHIRP / RepeaterBook, RadioReference,
@@ -132,7 +133,11 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   imported`; same saw999 / zone / bank / grid rules). Tx '' -> Tx = Rx, 'X..' -> receive only; FM900 CTCSS letter -> tone text
   (dropped if not in the KG107 table); flags/power/scan dropped; spacing from `bestStep`; bank/channel from num (99 per bank).
 - `web/test/fixtures/` — `2m-sydney.json` (WebFPP project), `80CHCB.CHL`/`.JOB` (FM900 files).
-- `web/src/core/eprom.ts` — copy of WebFPP's EPROM part table (2764/27128/27256/27512, image mirrored).
+- `web/src/core/eprom.ts` — EPROM parts (from WebFPP's table, plus 24-pin 2716/2732): 2716 2 KB, 2732 4 KB, 2764 8 KB (default),
+  27128/27256/27512. `zonesUsed(channels)` = highest zone (1-4); `chipImage(img, part, used)` repeats the first 1, 2 or 4 zones
+  (2/4/8 KB) to fill the part (so unknown A11/A12/extra pins don't matter, e.g. a 2764 in a radio built for a 2716; user request
+  Dec 2026), RomError if the part is too small ("a 2716 (2 KB) holds zone 1 only; this job uses zone 2"). `chipNote` = hint text.
+  Chip files therefore differ from the CLI's 8 KB file when a job uses 1-2 zones; `analyze().image` is still the CLI's 8 KB.
 - `web/src/ui/` — app shell + all tabs + Open/Import: `App.tsx` (top bar, tabs Radio/Channels/Build/Read/Help, status bar,
   undo/redo, autosave, drag-drop / Open of every file kind (see below); Build tab
   button shows READY/NOT READY with hover = `analysis.buildError`), `RadioPanel.tsx` (job name <= 32, radio, 4-zone checkbox,
@@ -143,7 +148,7 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   `style.css` is WebFPP's plus `channels grid` and `build / read tabs` blocks at the end.
   `BuildPanel.tsx` (NOT READY: list of row errors, each a button -> `App.goToRow` -> Channels tab, `ChannelsPanel` `focus={row,n}` prop clears the
   zone filter, scrolls to and focuses the row's Rx cell; both states show `Radio: <RADIO_LABELS>` (spec Goal 1); READY: EPROM select,
-  Download `<job>-<radio>.bin` (`files.outName(name, radio, ext)`, e.g. `NEWJOB-kg107.bin` / `-saw999.bin`; `expandImage`), `minipro part:` hint, and
+  Download `<job>-<radio>.bin` (`files.outName(name, radio, ext)`, e.g. `NEWJOB-kg107.bin` / `-saw999.bin`; `chipImage`; a too-small part disables the download with its message), `minipro part:` hint, and
   `<job>-kg107.cbn` only when `analysis.cbn` (experimental note + "About CTCSS" link to Help)). `ReadPanel.tsx` (image held in `App` state so a
   dropped `.bin`/`.rom`/`.eprom` opens the Read tab; radio auto-detected with an override select; table grouped by zone (1-based) with problems;
   Download CSV = `readCsv` (good slots, no names/tones, byte-identical to `kg2bin read --csv`); Load into editor confirms, sets radio, `zones =

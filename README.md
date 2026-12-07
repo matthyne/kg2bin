@@ -19,7 +19,8 @@ The binary format is documented in [docs/ROM-FORMAT.md](docs/ROM-FORMAT.md).
 Nothing is uploaded; everything runs in the page.
 
 - Edit channels in a grid (zone, channel, Rx, Tx, spacing, tone, name), with per-row error messages
-- Build and download the `.bin` for a 2764, 27128, 27256 or 27512. The Build tab and the file name show the radio:
+- Build and download the `.bin` for a 2716, 2732, 2764, 27128, 27256 or 27512 (the zones the job uses are repeated to
+  fill the chip). The Build tab and the file name show the radio:
   `<job>-kg107.bin` or `<job>-saw999.bin` (and `<job>-kg107.cbn` for tones)
 - Read a `.bin` back into a channel list
 - Open or import kg2bin CSV, CHIRP, RepeaterBook, RadioReference, spreadsheet text, and WebFPP / FM900 files
