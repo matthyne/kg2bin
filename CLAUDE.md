@@ -86,7 +86,7 @@ list (bank 0, ch 1-49 + 99, 25 kHz, simplex rows tx = rx; from WebFPP's `2m-sydn
 ## WebCPSkg (`web/`)
 
 Browser CPS (Preact + Vite + vitest, laid out like WebFPP in `~/FPP/web`). `npm test` / `npm run build`
-from `web/`. `package.json` version starts 0.1.0 (now 1.0.0) and is bumped with every commit that changes `web/`.
+from `web/`. `package.json` version starts 0.1.0 (now 1.0.1) and is bumped with every commit that changes `web/`.
 Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:` prefix.
 
 - `web/src/core/rom.ts` — **port of `kg2bin-v2/rom.py`**: same function names (camelCase), same
@@ -98,7 +98,8 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
 - `web/src/core/analyze.ts` — `analyze(project)`: per-row error (first problem wins, 1-based row numbers),
   `autoStepHz` for blank spacing (`bestStep`), builds `image` only with zero errors and >=1 channel
   (else `buildError`). Rules mirror `read_csv` in rom.py plus: bank 2-3 need `zones === 4`, Tx tone not on
-  saw999 / receive-only rows, and tone outside bank 0 -> `tones in zone 2 aren't supported yet` (`TONE_ZONE2`).
+  saw999 (`NO_CTCSS` = `the Sawtron 999 has no CTCSS`; the grid offers Clear tone for it) / receive-only rows, and tone
+  outside bank 0 -> `tones are supported in zone 1 only` (`TONE_ZONE2`, in ctcss.ts).
   `cbn` = `buildCbn(channels)` when the image built, radio has CTCSS (kg107) and any channel has a tone; else null.
 - `web/src/core/ctcss.ts` — the 38 CT107.CTC tones (`TONES_DHZ`, tenths of Hz), `parseTone` (rejects
   non-listed tones), `fmtTone`; `CBN_SIZE` (611), `CT107_CODE` (tone -> code byte), `buildCbn` (RomError on a
@@ -112,20 +113,27 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   `rows` = good slots only (txTone/name ''); corrupt slots stay in `slots` with `problem`. Bad size -> `RomError`.
 - `web/src/core/import.ts` — adapted from WebFPP: `parseTable`, `guessMapping` (CHIRP / RepeaterBook, RadioReference,
   kg2bin CSV, generic, headerless rx tx tone), `convert(table, start, mapping, {radio, zones, bank, firstChannel,
-  useFileNumbers})` -> `ImportRow[]` (never throws; bad rows get `ok:false` + `reason`). Frequencies are exact Hz
-  (`parseMHz` after decimal-comma / MHz / kHz / plain-Hz cleanup); blank Tx = Rx (simplex) except in a kg2bin CSV
-  (receive only); spacing = `bestStep`, none -> `not on any channel grid`. Tones: saw999 drops them with
-  `Sawtron 999 has no CTCSS`. Numbering is linear over banks of 99 channels (ch 99 -> ch 1 of bank+1); banks >= zones
+  useFileNumbers})` -> `ImportRow[]` (never throws; bad rows get `ok:false` + `reason`). **The one kg2bin CSV detector** is
+  `kgHeaderRow(table)` (first of 5 rows whose `norm`'d cells include bank, channel, rxfreq; any case / delimiter / `#` comments);
+  `isKgCsv(text)` and `guessMapping` (format `KG_FORMAT` = 'kg2bin CSV') both use it; `readKgCsv(text)` (App's Open) and
+  `convert` of a `KG_FORMAT` mapping both use `kgRows` = cells verbatim by header name, so a kg2bin CSV gives the same rows as
+  `parseKgCsv` by every route (spacing kept; test: dialog route -> `roms/uhfcb-80ch.bin`). In the dialog a kg2bin CSV's rows are
+  all `ok/include`, reason = that row's `analyze` error (zones 4), or `no Rx: placeholder...`; no mapping / numbering options.
+  Other tables: frequencies are exact Hz (`parseMHz` after decimal-comma / MHz / kHz / plain-Hz cleanup); blank Tx = Rx
+  (simplex); spacing = `bestStep`, none -> `not on any channel grid`. Fields `bank` (header `bank`, 0-based) and `zone`
+  (headers `zone` / `group`, 1-based, -1 on import; zone < 1 -> `zone N out of range 1-4`). Tones are applied after placement
+  (`applyTone`): saw999 drops them with `Sawtron 999 has no CTCSS`, receive-only and outside bank 0 drop them with a
+  `tone dropped: ...` note. Numbering is linear over banks of 99 channels (ch 99 -> ch 1 of bank+1); banks >= zones
   stay `ok/include` with reason `needs the 4-zone option`; file numbers > 99 and +/- duplex without offset get notes; bank >= 4 is an error. `Field` also has `rxTone`
   (CHIRP TSQL tone) beyond the brief.
 - `web/src/core/fpp.ts` — `isFppProject` (`format === 'fm900-web'`), `rowsFromFppProject`, `rowsFromFppRows`,
   `rowsFromChl` (24-byte records); all take `{radio, zones}` and return `ImportRow[]` like `convert`, reusing
-  its `applyGrid`/`applyTone`/`applyPlacement` (unknown CTCSS letter -> row kept, reason `unknown CTCSS code X: tone not
+  its `applyGrid`/`applyPlacement`/`applyTone` (tone after placement; unknown CTCSS letter -> row kept, reason `unknown CTCSS code X: tone not
   imported`; same saw999 / zone / bank / grid rules). Tx '' -> Tx = Rx, 'X..' -> receive only; FM900 CTCSS letter -> tone text
   (dropped if not in the KG107 table); flags/power/scan dropped; spacing from `bestStep`; bank/channel from num (99 per bank).
 - `web/test/fixtures/` — `2m-sydney.json` (WebFPP project), `80CHCB.CHL`/`.JOB` (FM900 files).
 - `web/src/core/eprom.ts` — copy of WebFPP's EPROM part table (2764/27128/27256/27512, image mirrored).
-- `web/src/ui/` — app shell + all tabs + Open/Import (v1.0.0): `App.tsx` (top bar, tabs Radio/Channels/Build/Read/Help, status bar,
+- `web/src/ui/` — app shell + all tabs + Open/Import: `App.tsx` (top bar, tabs Radio/Channels/Build/Read/Help, status bar,
   undo/redo, autosave, drag-drop / Open of every file kind (see below); Build tab
   button shows READY/NOT READY with hover = `analysis.buildError`), `RadioPanel.tsx` (job name <= 32, radio, 4-zone checkbox,
   example loader that confirms before replacing a non-blank project), `history.ts` (DOM-free `History<T>` undo stack, limit 100;
@@ -134,22 +142,29 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   `webcpskg:project` (autosave) and `webcpskg:theme` (index.html pre-paint script must list the same theme ids as `THEMES`).
   `style.css` is WebFPP's plus `channels grid` and `build / read tabs` blocks at the end.
   `BuildPanel.tsx` (NOT READY: list of row errors, each a button -> `App.goToRow` -> Channels tab, `ChannelsPanel` `focus={row,n}` prop clears the
-  zone filter, scrolls to and focuses the row's Rx cell; READY: EPROM select, Download `<job>.bin` (`expandImage`), `minipro part:` hint, and
-  `<job>.cbn` only when `analysis.cbn` (experimental note + "About CTCSS" link to Help)). `ReadPanel.tsx` (image held in `App` state so a
+  zone filter, scrolls to and focuses the row's Rx cell; both states show `Radio: <RADIO_LABELS>` (spec Goal 1); READY: EPROM select,
+  Download `<job>-<radio>.bin` (`files.outName(name, radio, ext)`, e.g. `NEWJOB-kg107.bin` / `-saw999.bin`; `expandImage`), `minipro part:` hint, and
+  `<job>-kg107.cbn` only when `analysis.cbn` (experimental note + "About CTCSS" link to Help)). `ReadPanel.tsx` (image held in `App` state so a
   dropped `.bin`/`.rom`/`.eprom` opens the Read tab; radio auto-detected with an override select; table grouped by zone (1-based) with problems;
   Download CSV = `readCsv` (good slots, no names/tones, byte-identical to `kg2bin read --csv`); Load into editor confirms, sets radio, `zones =
   zonesNeeded`, name from the file, and toasts when 4 zones got turned on / slots were left out) and `readview.ts` (DOM-free `groupByZone`,
   `readCsv`, `baseName`; `test/readview.test.ts`). Both tabs were checked in Playwright Chromium: examples' downloads `cmp`-identical to
-  `python3 -m kg2bin write`, 27256 = 4 copies, `.cbn` == `buildCbn`.
+  `python3 -m kg2bin write`, 27256 = 4 copies, `.cbn` == `buildCbn`. Fix wave (v1.0.1) re-checked in Playwright: Build radio line and
+  `-kg107`/`-saw999` names, uhfcb pasted into the Import dialog == `roms/uhfcb-80ch.bin`, Rx-column paste, Clear tone, Fill under a filter.
   `ChannelsPanel.tsx` (grid: zone select shown 1-based over 0-based `Row.bank`, ch, Rx, Tx placeholder "Rx only", spacing select
-  with the Auto step greyed, tone select hidden on saw999, per-row error, per-row Round (only when the error says "channel grid":
-  row spacing, else 25 kHz on kg107 / 12.5 kHz on saw999; Rx on the 21.6 MHz-offset grid, Tx on the plain grid) / insert / duplicate
-  (next free channel) / delete; zone filter; Fill and Paste dialogs; a spreadsheet paste into any cell fills rows from there) and
-  `grid.ts` (DOM-free `sortRows`, `fillRows`, `pasteRows` (optional `targets` = visible row indices so a paste under a zone filter never touches hidden rows); `test/grid.test.ts`).
-- Open / Import / Save / Export (v0.10.0): `ui/openfile.ts` (DOM-free: `pickOpen` chooses .bin > .chl > .json > .csv/.txt/.tsv > .job, `isKgCsv`,
+  with the Auto step greyed, tone select hidden on saw999, per-row error, per-row Round (only when the error says "channel grid";
+  `grid.roundRow`) / Clear tone (only when the error is `NO_CTCSS`) / insert / duplicate (next free channel) / delete; zone filter;
+  Fill and Paste dialogs; a spreadsheet paste into a text cell fills rows from there starting at that cell's column) and
+  `grid.ts` (DOM-free `sortRows`; `fillRows(rows, at, {..., bank?}, targets?)` and `pasteRows(rows, at, text, withTone, targets?,
+  newBank, from = 'bank')`: optional `targets` = visible row indices so Fill / Paste under a zone filter never touch hidden rows,
+  `from` = start column (the Paste dialog uses 'bank'); `roundRow` (row spacing, else with Auto the `bestStep(rx, null)` so a valid
+  Rx never moves, else 25 kHz kg107 / 12.5 kHz saw999; Rx on the 21.6 MHz-offset grid, Tx on the plain grid); `countTones` /
+  `clearTones` (RadioPanel shows "N rows have a Tx tone... Clear all N tones" on saw999); `test/grid.test.ts`).
+- Open / Import / Save / Export: `ui/openfile.ts` (DOM-free: `pickOpen` chooses .bin > .chl > .json > .csv/.txt/.tsv > .job,
   `applyImport(p, rows, 'replace'|'append', name?)` -> `{project, zonesTurnedOn}`; `test/openfile.test.ts`). `App.openFiles`: `.bin` -> Read tab;
   `.json` -> WebFPP project (`isFppProject`) goes to the Import dialog, else `loadProjectJson` (confirm if there is work); `.chl` (a `.job` is ignored)
-  -> Import dialog; `.csv`/`.txt` with `bank,channel,rx_freq` header -> `parseKgCsv` straight in (replace, confirm), else Import dialog. `ImportDialog.tsx`
+  -> Import dialog; `.csv`/`.txt` where `isKgCsv` -> `readKgCsv` straight in (replace, confirm), else Import dialog (`parseKgCsv` is
+  used for the examples). `ImportDialog.tsx`
   (source `table` = column mapping, bank/zone, first channel, use file numbers; source `rows` = WebFPP/CHL, no mapping, with the FM900 note `FPP_NOTE`;
   every row listed with its reason, per-row include, rows with `!ok` or no channel can't be ticked; Replace all / Append N; one undo step; 4 zones
   turned on + notice if banks 2-3 used; toast `Imported N rows (M skipped)`). Save = `<job>.json`; Export = `<job>.csv` (`formatKgCsv(analysis.channels)`),
@@ -157,7 +172,7 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   Checked in Playwright: 2m-sydney.json -> 50 rows, no errors; UHF CB example export through `kg2bin write` is `cmp`-identical to `data/uhfcb-80ch.csv` through `kg2bin write`, and the export re-opens to the same 144 rows.
 - `HelpPanel.tsx` — static Help text (radios, zones 1-based, spacing/Auto/Round, Tx blank = receive only, CTCSS, EPROM parts, import, read, saving).
   The CTCSS section has `id="help-ctcss"`; Build's "About CTCSS" button switches tab then scrolls to it (50 ms timeout). Keep the text in step with behaviour.
-- `.github/workflows/pages.yml` — on push to `master` (paths web/, data/, roms/, master-roms/, kg2bin-v2/, the workflow) or manual: Python 3.12
+- `.github/workflows/pages.yml` — on push to `master` (paths web/, data/, roms/, master-roms/, kg2bin-v2/, tests/, the workflow) or manual: Python 3.12
   `python3 -m unittest -v` at the root, then in `web/` `npm ci`, `npm test`, `npm run build`, upload `web/dist`, deploy with `actions/deploy-pages`.
   Needs Settings -> Pages -> Source: GitHub Actions (the owner's setting). Site: https://matthyne.github.io/kg2bin/.
 - `web/test/rom.test.ts` — golden ROMs, round trip over `roms/` and `master-roms/`, and a cross-check

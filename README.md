@@ -19,7 +19,8 @@ The binary format is documented in [docs/ROM-FORMAT.md](docs/ROM-FORMAT.md).
 (live once the branch is merged and GitHub Pages is switched on). Nothing is uploaded; everything runs in the page.
 
 - Edit channels in a grid (zone, channel, Rx, Tx, spacing, tone, name), with per-row error messages
-- Build and download the `.bin` for a 2764, 27128, 27256 or 27512
+- Build and download the `.bin` for a 2764, 27128, 27256 or 27512. The Build tab and the file name show the radio:
+  `<job>-kg107.bin` or `<job>-saw999.bin` (and `<job>-kg107.cbn` for tones)
 - Read a `.bin` back into a channel list
 - Open or import kg2bin CSV, CHIRP, RepeaterBook, RadioReference, spreadsheet text, and WebFPP / FM900 files
 - Save a project file, export the kg2bin CSV, undo and redo
@@ -80,6 +81,11 @@ slots above channel 99 aren't kept.
 directly instead. The reference isn't stored in the ROM, so `write` always
 needs one; `read` works it out from the ROM's divider values (it's
 unambiguous for all supported spacings), or you can pass `--radio`.
+
+**Changed in December 2026:** `--radio kg109` used to mean the 1500 kHz (VHF)
+reference. It now means 6000 kHz (UHF), the same as `saw999`, because Kyodo's
+UNIPROG3 treats the KG109 as the 6 MHz UHF type. If you used `--radio kg109`
+for a VHF radio, use `--radio kg107` (or `--xtl 1500`) instead.
 
 Sample `kg2bin read` output:
 
@@ -220,6 +226,9 @@ Used by both tools (`kg2bin template` writes a starter file).
   receive-only channel.
 - An invalid `spacing`: `writerom.js` skips the row (printed as `Skipped`);
   `kg2bin` stops with an error naming the line.
+- Optional `tx_tone` column (Hz, e.g. `88.5`): WebCPSkg reads and writes it
+  for KG107 CTCSS tones (zone 1 only). The Python and Node tools ignore it,
+  so the ROM is the same with or without it.
 
 ## Bugs fixed in the Node tools (October 2026)
 
@@ -243,10 +252,6 @@ The original 2019 code is in git history (commit `923339c`).
    "ROM File", slot 128 shows as `0-128`, and corrupt records are flagged.
 5. Values ≥ 0x1000 for N or R were silently mangled; now a range error.
 
-## License
-
-GPL-3.0 — see [LICENSE](LICENSE).
-
 ## CTCSS tones
 
 For a KG107 job with Tx tones, WebCPSkg also builds the CTCSS `.CBN` file
@@ -255,3 +260,7 @@ Tones are supported in zone 1 (bank 0) only, as in UNIPROG3; a tone in another
 bank is an error. The format is in [docs/CTCSS-FORMAT.md](docs/CTCSS-FORMAT.md);
 UNIPROG3 test jobs and their outputs are in `tests/fixtures/uniprog3/` (scripts to regenerate them
 with DOSBox are in `tests/fixtures/uniprog3/regen/`).
+
+## License
+
+GPL-3.0 — see [LICENSE](LICENSE).

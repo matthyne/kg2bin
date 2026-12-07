@@ -73,7 +73,8 @@ channels 98, 99, 100, 101: UNIPROG3 loads and shows all four, but writes only
 98 and 99, to both the `.BIN` and the `.CBN`; 100 and 101 are dropped
 without a message. There is no place in the `.CBN` for a second zone, so
 WebCPSkg makes a tone on any bank other than 0 a row error
-**"tones in zone 2 aren't supported yet"** (`TONE_ZONE2`).
+**"tones are supported in zone 1 only"** (`TONE_ZONE2`). The importers drop such
+a tone with the reason "tone dropped: tones are supported in zone 1 only".
 
 ## UNIPROG3 `.BIN` framing (8216 bytes)
 

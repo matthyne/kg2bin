@@ -44,6 +44,7 @@ kg2bin read old.bin --csv old.csv             # ROM -> editable CSV
 ```
 
 `--radio`: `kg107` (VHF, 1500 kHz) or `kg109` / `saw999` (UHF, 6000 kHz).
+(Changed December 2026: `kg109` used to mean 1500 kHz. For a VHF radio use `kg107`.)
 Alternatively give the PLL reference with `--xtl <kHz>`: 1500 or 6000.
 
 Useful `write` options:

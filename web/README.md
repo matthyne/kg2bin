@@ -33,26 +33,33 @@ is replaced by a new one with a message.
 
 Open (button or drop, several files at once): `.json` is a WebCPSkg project, or a WebFPP project (goes to the Import dialog); `.bin` opens the
 Read tab; `.CHL` (a `.JOB` next to it is ignored: it holds no channels) goes to the Import dialog; a `.csv` / `.txt` with `bank`, `channel`
-and `rx_freq` columns is a kg2bin CSV and replaces the project directly; any other table (CHIRP, RepeaterBook, RadioReference, a
+and `rx_freq` columns (any case, `;` or tab separated, `#` comment lines allowed) is a kg2bin CSV and replaces the project directly; any other table (CHIRP, RepeaterBook, RadioReference, a
 spreadsheet) goes to the Import dialog. The dialog lists every row with the reason it was flagged or skipped (off the channel grid, not
 FM, unknown CTCSS code, needs the 4-zone option...), lets you map the columns, pick the zone and first channel or use the file's channel numbers, untick rows, and
-Replace or Append. WebFPP / .CHL imports say that FM900 scan, power, keys and firmware settings were not imported. Importing is one Undo
+Replace or Append. A kg2bin CSV chosen, dropped or pasted in the dialog is taken verbatim, as Open does (bank, channel, spacing
+and tone from the file; no mapping or numbering options; each row's problem is shown as its reason), so its ROM is the same as
+`kg2bin write`'s. In other tables a `Zone` (or `Group`) column counts from 1, like the grid; a `bank` column counts from 0, like the
+kg2bin CSV. A tone in a zone other than 1, or on the Sawtron 999, is dropped with the reason. WebFPP / .CHL imports say that FM900 scan, power, keys and firmware settings were not imported. Importing is one Undo
 step. Save writes `<job>.json`; Export writes `<job>.csv` and is greyed out (hover or click for why) while any row has an error.
 
 ## Channels tab
 
 One row per channel: zone (shown from 1; the CSV and project file number banks from 0), channel 1-99, Rx and Tx MHz (blank Tx =
 receive only), spacing (Auto shows the step it picked, greyed), Tx tone (KG107 only) and a name (not stored in the radio).
-Each row shows its own problem. A row whose frequency is off the channel grid gets a Round button; nothing is rounded silently.
+Each row shows its own problem. A row whose frequency is off the channel grid gets a Round button; nothing is rounded silently
+(with Auto spacing an Rx that is on a grid keeps its place and Tx is rounded to that step). On the Sawtron 999 the tone column
+is hidden, so a row with a tone gets a Clear tone button (the Radio tab also offers to clear all tones).
 Row buttons: insert below, duplicate (takes the next free channel number), delete. Toolbar: add, Fill (a run of channels at a
-fixed step, like UNIPROG3's Sequence), Paste (tab-separated rows from a spreadsheet; pasting into a cell works too), Sort, and a
-zone filter. Typing merges into one undo step; every other edit is a separate undo step.
+fixed step, like UNIPROG3's Sequence), Paste (tab-separated rows from a spreadsheet, starting at the Zone column; pasting into a
+cell works too and starts at that cell's column, so a column of Rx values pasted into Rx fills Rx), Sort, and a zone filter. With
+the filter on, Paste and Fill change only the rows shown; extra rows are added at the end. Typing merges into one undo step; every other edit is a separate undo step.
 
 ## Build tab
 
-Not ready: lists each row with a problem; click one to jump to it on the Channels tab. Ready: pick the EPROM (2764, 27128, 27256,
-27512; the 8 KB image is repeated to fill it), then Download .BIN (`<job>.bin`). The `minipro` part name is shown. A KG107 job
-with Tx tones on zone 1 also offers Download .CBN (`<job>.cbn`) for UNIPROG3; it is experimental (checked against UNIPROG3, not
+The tab shows the radio the image is for (e.g. "Radio: Sawtron 999 / Kyodo KG109 (UHF, 6 MHz ref)"). Not ready: lists each row
+with a problem; click one to jump to it on the Channels tab. Ready: pick the EPROM (2764, 27128, 27256, 27512; the 8 KB image is
+repeated to fill it), then Download .BIN (`<job>-kg107.bin` or `<job>-saw999.bin`). The `minipro` part name is shown. A KG107 job
+with Tx tones on zone 1 also offers Download .CBN (`<job>-kg107.cbn`) for UNIPROG3; it is experimental (checked against UNIPROG3, not
 yet on a radio). The Sawtron 999 has no CTCSS, so no .CBN.
 
 ## Read tab
