@@ -19,6 +19,7 @@ The binary format is documented in [docs/ROM-FORMAT.md](docs/ROM-FORMAT.md).
 Nothing is uploaded; everything runs in the page.
 
 - Edit channels in a grid (zone, channel, Rx, Tx, spacing, tone, name), with per-row error messages
+- Add an example channel list (UHF CB, VHF Marine, 2 m VK2) to a zone of your job, e.g. VHF Marine into zone 2
 - Build and download the `.bin` for a 2716, 2732, 2764, 27128, 27256 or 27512 (the zones the job uses are repeated to
   fill the chip; with 4 zones it is always the full 8 KB, unused zones left blank, on a 2764 or larger). The Build tab and the file name show the radio:
   `<job>-kg107.bin` or `<job>-saw999.bin` (and `<job>-kg107.cbn` for tones)

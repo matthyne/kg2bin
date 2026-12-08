@@ -58,7 +58,10 @@ Each row shows its own problem. A row whose frequency is off the channel grid ge
 is hidden, so a row with a tone gets a Clear tone button (the Radio tab also offers to clear all tones).
 Row buttons: insert below, duplicate (takes the next free channel number), delete. Toolbar: add, Fill (a run of channels at a
 fixed step, like UNIPROG3's Sequence), Paste (tab-separated rows from a spreadsheet, starting at the Zone column; pasting into a
-cell works too and starts at that cell's column, so a column of Rx values pasted into Rx fills Rx), Sort, and a zone filter. With
+cell works too and starts at that cell's column, so a column of Rx values pasted into Rx fills Rx), Example (put an example
+channel list into a zone: examples for the other radio are greyed out; a 2-zone example asks which of its zones to take, all by
+default, and they go into consecutive zones from the one chosen; whole zones only, so UHF CB's 2 zones can start at zone 1-3;
+the target zones are replaced as if empty, with a warning if they have channels; zones 3-4 turn on 4 zones), Sort, and a zone filter. With
 the filter on, Paste and Fill change only the rows shown; extra rows are added at the end. Typing merges into one undo step; every other edit is a separate undo step.
 
 ## Build tab

@@ -86,7 +86,7 @@ list (bank 0, ch 1-49 + 99, 25 kHz, simplex rows tx = rx; from WebFPP's `2m-sydn
 ## WebCPSkg (`web/`)
 
 Browser CPS (Preact + Vite + vitest, laid out like WebFPP in `~/FPP/web`). `npm test` / `npm run build`
-from `web/`. `package.json` version starts 0.1.0 (now 1.0.1) and is bumped with every commit that changes `web/`.
+from `web/`. `package.json` version starts 0.1.0 (now 1.6.0) and is bumped with every commit that changes `web/`.
 Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:` prefix.
 
 - `web/src/core/rom.ts` — **port of `kg2bin-v2/rom.py`**: same function names (camelCase), same
@@ -190,6 +190,13 @@ Vite base `/kg2bin/` (env `WEBCPSKG_BASE`); localStorage keys use the `webcpskg:
   turned on + notice if banks 2-3 used; toast `Imported N rows (M skipped)`). Save = `<job>.json`; Export = `<job>.csv` (`formatKgCsv(analysis.channels)`),
   the button is `aria-disabled` (not `disabled`, so the reason shows in its tip and as a toast on click) while any row has an error or there are no channels.
   Checked in Playwright: 2m-sydney.json -> 50 rows, no errors; UHF CB example export through `kg2bin write` is `cmp`-identical to `data/uhfcb-80ch.csv` through `kg2bin write`, and the export re-opens to the same 144 rows.
+- Example into a zone (v1.6.0, spec `docs/superpowers/specs/2026-12-08-example-into-zone-design.md`): Channels toolbar **Example…** ->
+  `ExampleDialog` in `ChannelsPanel.tsx` (other radio's examples `disabled`; checkboxes per example zone when it has >1, all by
+  default; target zone select 1-4; warning + `Replace` button when a target zone has channels). DOM-free in `ui/openfile.ts`:
+  `exampleZones(rows)`, `targetZones(count, to)` (null if past zone 4: whole zones only), `zonesWithChannels(p, targets)`,
+  `addExampleZones(p, rows, from, to)` -> `{project, zonesTurnedOn, added, targets}` (drops every row in the target zones, keeps
+  other rows in order, appends the example rows with `bank` remapped, blank rows last; RomError if it doesn't fit). Tests in
+  `test/openfile.test.ts`. Checked in Playwright (Marine -> zone 2; UHF CB zone 2 only -> zone 4).
 - `HelpPanel.tsx` — static Help text (radios, zones 1-based, spacing/Auto/Round, Tx blank = receive only, CTCSS, EPROM parts, import, read, saving).
   The CTCSS section has `id="help-ctcss"`; Build's "About CTCSS" button switches tab then scrolls to it (50 ms timeout). Keep the text in step with behaviour.
 - `.github/workflows/pages.yml` — on push to `master` (paths web/, data/, roms/, master-roms/, kg2bin-v2/, tests/, the workflow) or manual: Python 3.12

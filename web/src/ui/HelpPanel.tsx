@@ -16,7 +16,10 @@ export function HelpPanel() {
           <li><b>Channels</b>: enter zone, channel, Rx and Tx. Use <i>Fill</i> for a run of channels, <i>Paste</i> or a
             spreadsheet paste for lists, and <i>Open</i> / drop a file to import. A spreadsheet paste into a cell starts at
             that cell's column (a column of Rx values pasted into Rx fills Rx); the Paste dialog starts at Zone. With a zone
-            filter on, Paste and Fill only change the rows shown.</li>
+            filter on, Paste and Fill only change the rows shown. <i>Example</i> puts one of the example channel lists into a
+            zone of your choice (e.g. VHF Marine into zone 2): only examples for this radio can be picked; for an example with
+            2 zones you choose which of them to take, and they go into the zones from the one you pick. Whole zones only, and
+            the zones it goes into are cleared first (you're warned if they have channels).</li>
           <li><b>Build</b>: check the radio it shows, and when it says READY pick the EPROM part and download the{' '}
             <code>.bin</code>. The file name says which radio it is for: <code>&lt;job&gt;-kg107.bin</code> or{' '}
             <code>&lt;job&gt;-saw999.bin</code> (and <code>&lt;job&gt;-kg107.cbn</code> for tones).</li>

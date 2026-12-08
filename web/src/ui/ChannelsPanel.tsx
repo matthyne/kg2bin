@@ -4,6 +4,10 @@ import { TONES_DHZ, fmtTone, parseTone } from '../core/ctcss';
 import { blankRow, isBlank, type Project, type Row } from '../core/project';
 import { MAX_CHANNEL, RADIOS, STEPS_HZ, fmtKHz, parseMHz, parseStep } from '../core/rom';
 import type { Update } from './App';
+import { EXAMPLES } from '../core/examples.gen';
+import { parseKgCsv } from '../core/csv';
+import { addExampleZones, exampleZones, targetZones, zonesWithChannels } from './openfile';
+import { RADIO_LABELS } from './RadioPanel';
 import { fillRows, pasteRows, roundRow, rowOffset, sortRows } from './grid';
 
 // Zones are 1-based on screen (and in pasted text); the data, `Row.bank` and the CSV, stays 0-based.
@@ -29,7 +33,7 @@ export function ChannelsPanel({ p, a, update, notify, focus }: {
   focus?: { row: number; n: number } | null;
 }) {
   const [zoneSel, setZone] = useState<number | null>(null);   // 0-based bank filter, null = all
-  const [dialog, setDialog] = useState<'none' | 'fill' | 'paste'>('none');
+  const [dialog, setDialog] = useState<'none' | 'fill' | 'paste' | 'example'>('none');
   const radio = RADIOS[p.radio];
   const withTone = radio.ctcss;
   const nz = p.zones;
@@ -114,6 +118,7 @@ export function ChannelsPanel({ p, a, update, notify, focus }: {
         <button class="primary" onClick={addRow}>+ Channel</button>
         <button onClick={() => setDialog('fill')} title="UNIPROG3's Sequence: a run of channels at a fixed step">Fill…</button>
         <button onClick={() => setDialog('paste')} title="Paste tab-separated rows from a spreadsheet">Paste…</button>
+        <button onClick={() => setDialog('example')} title="Put an example channel list (e.g. VHF Marine) into a zone">Example…</button>
         <button onClick={sort} title="Sort by zone, then channel; blank rows last">Sort</button>
         <span class="zonefilter" role="group" aria-label="Zone filter">
           <button class={zone === null ? 'active' : ''} onClick={() => setZone(null)}>All</button>
@@ -213,6 +218,17 @@ export function ChannelsPanel({ p, a, update, notify, focus }: {
           setRows((rows) => pasteRows(rows, at, txt, withTone, targets, zone !== null ? String(zone) : ''));
           setDialog('none');
         }} />}
+      {dialog === 'example' && <ExampleDialog p={p} defaultZone={zone} close={() => setDialog('none')}
+        apply={(ex, from, to) => {
+          try {
+            const r = addExampleZones(p, parseKgCsv(ex.csv), from, to);
+            update(() => r.project);
+            const zs = r.targets.length === 1 ? `zone ${to + 1}` : `zones ${to + 1}-${to + r.targets.length}`;
+            notify(`Added ${r.added} channels from ${ex.label} to ${zs}` +
+              (r.zonesTurnedOn ? '. Turned on 4 zones (non-standard: needs a radio modification) because it uses zones 3-4' : ''));
+            setDialog('none');
+          } catch (e) { notify(e instanceof Error ? e.message : String(e), true); }
+        }} />}
     </div>
   );
 }
@@ -263,6 +279,62 @@ function FillDialog({ zones, start, defaultZone, close, apply }: {
       <div class="actions">
         <button onClick={close}>Cancel</button>
         <button class="primary" disabled={!spec} onClick={() => spec && apply(Number(f.at) - 1, Number(f.zone) - 1, spec)}>Fill</button>
+      </div>
+    </Modal>
+  );
+}
+
+type Example = (typeof EXAMPLES)[number];
+
+function ExampleDialog({ p, defaultZone, close, apply }: {
+  p: Project; defaultZone: number | null; close: () => void; apply: (ex: Example, from: number[], to: number) => void;
+}) {
+  const usable = EXAMPLES.map((e, i) => ({ e, i })).filter(({ e }) => e.radio === p.radio);
+  const firstEmpty = [0, 1, 2, 3].find((z) => z < p.zones && !zonesWithChannels(p, [z]).length) ?? 0;
+  const [exI, setExI] = useState(usable[0]?.i ?? -1);
+  const [to, setTo] = useState(defaultZone ?? firstEmpty);
+  const ex = EXAMPLES[exI];
+  const srcZones = ex ? exampleZones(parseKgCsv(ex.csv)) : [];
+  const [picked, setPicked] = useState<number[] | null>(null);   // null = all of the example's zones
+  const from = picked ?? srcZones;
+  const targets = from.length ? targetZones(from.length, to) : null;
+  const busy = targets ? zonesWithChannels(p, targets) : [];
+  const zl = (zs: number[]) => zs.map((z) => z + 1).join(', ');
+  let err = '';
+  if (!ex) err = `there is no example for the ${RADIO_LABELS[p.radio]}`;
+  else if (!from.length) err = 'tick at least one zone of the example';
+  else if (!targets) err = `${from.length} zones won't fit from zone ${to + 1}: pick zone 1-${5 - from.length} (whole zones only)`;
+  return (
+    <Modal title="Add an example channel list to a zone" close={close}>
+      <label class="field"><span class="lab">Example</span>
+        <select value={String(exI)} onChange={(e) => { setExI(Number((e.target as HTMLSelectElement).value)); setPicked(null); }}>
+          {EXAMPLES.map((e, i) => <option value={String(i)} disabled={e.radio !== p.radio}>
+            {e.label}{e.radio !== p.radio ? ` — ${RADIOS[e.radio].label} only` : ''}</option>)}
+        </select></label>
+      {srcZones.length > 1 && (
+        <fieldset class="field">
+          <legend class="lab">This example has {srcZones.length} zones: import all of them, or only the ones ticked</legend>
+          {srcZones.map((z) => (
+            <label class="check"><input type="checkbox" checked={from.includes(z)} onChange={(e) => {
+              const on = (e.target as HTMLInputElement).checked;
+              setPicked(srcZones.filter((s) => (s === z ? on : from.includes(s))));
+            }} /> Zone {z + 1}</label>
+          ))}
+        </fieldset>
+      )}
+      <label class="field"><span class="lab">{from.length > 1 ? 'Into zones starting at' : 'Into zone'}</span>
+        <select value={String(to)} onChange={(e) => setTo(Number((e.target as HTMLSelectElement).value))}>
+          {[0, 1, 2, 3].map((z) => <option value={String(z)}>{z + 1}{z >= 2 && p.zones === 2 ? ' (turns on 4 zones)' : ''}</option>)}
+        </select></label>
+      {err ? <p class="msg bad">{err}</p> : <>
+        {from.length > 1 && <p class="hint">Example zones {zl(from)} go into zones {zl(targets!)}.</p>}
+        {busy.length > 0
+          ? <p class="msg bad">Zone{busy.length > 1 ? 's' : ''} {zl(busy)} already {busy.length > 1 ? 'have' : 'has'} channels: they will be replaced by the example (Undo is available).</p>
+          : <p class="hint">The example's channels are added as they are (channel numbers, names, spacing); other zones are not changed.</p>}
+      </>}
+      <div class="actions">
+        <button onClick={close}>Cancel</button>
+        <button class="primary" disabled={!!err} onClick={() => ex && apply(ex, from, to)}>{busy.length ? 'Replace' : 'Add'}</button>
       </div>
     </Modal>
   );
